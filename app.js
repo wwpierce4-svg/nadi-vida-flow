@@ -57,6 +57,11 @@
         ${tall > 64 ? `<path d="M${x + lean * 0.8} ${base - tall * 0.66}c${-dir * 10} -2 ${-dir * 14} -9 ${-dir * 14} -15c${dir * 8} 0 ${dir * 13} 6 ${dir * 14} 15z" fill="#A8BFA3"/>` : ''}
         ${flower}</g>`;
     }).join('');
+    const ms = Math.min(S.seeds || 0, 14);
+    const moon = Array.from({ length: ms }, (_, i) => {
+      const x = Math.round(28 + ((i * 0.618) % 1) * (W - 56)), y = 136 - (i % 3) * 3;
+      return `<g class="moonf"><path d="M${x} ${y + 12}V${y}" stroke="#5E7B55" stroke-width="2"/>${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="${x}" cy="${y - 6}" rx="4" ry="6.5" fill="#E9B949" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="3" fill="#FFF7E2"/></g>`;
+    }).join('');
     const seed = n ? '' : `<ellipse cx="170" cy="122" rx="7" ry="5" fill="#8C6E4A"/><path d="M170 118q-2-10 6-14" stroke="#5E7B55" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
     return `<svg viewBox="0 0 ${W} 150" width="100%" role="img" aria-label="Rhythm Garden with ${n} plants">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8D2"/><stop offset="1" stop-color="#E7EDDD"/></linearGradient></defs>
@@ -64,7 +69,7 @@
       <circle cx="292" cy="34" r="16" fill="#F1CB7E" fill-opacity=".75"/>
       <path d="M0 112Q90 92 170 108T340 100V150H0z" fill="#C9D6B8"/>
       <path d="M0 126Q110 112 200 124T340 120V150H0z" fill="#B3C49F"/>
-      ${seed}${plants}</svg>`;
+      ${seed}${plants}${moon}</svg>`;
   }
 
   // A small illustrated bowl in the recipe's phase colour.
@@ -182,7 +187,7 @@
       </header>
       <section class="card garden">
         ${gardenScene()}
-        <div class="row"><h2>Rhythm Garden</h2><span class="quiet">${count} ${count === 1 ? 'plant' : 'plants'}</span></div>
+        <div class="row"><h2>Rhythm Garden</h2><span class="quiet">${count} ${count === 1 ? 'plant' : 'plants'}${S.seeds ? ` · ${S.seeds} golden` : ''}</span></div>
         <p class="quiet">${resting ? 'Your garden rested while you were away. Nothing wilted.' : count ? `Each check-in grows a plant in today's colour.${next ? ` ${next.at - count} more until "${esc(next.title)}".` : ''}` : 'Your first check-in plants the first seed.'}</p>
       </section>
       <section class="card" aria-labelledby="ci">
@@ -225,6 +230,73 @@
       if (!v && !S.checkins[d]) return;
       (S.checkins[d] || (S.checkins[d] = {})).note = v; persist();
     });
+  }
+
+  // ---------- Flow Puzzle ----------
+  const G = window.NVGame;
+  const SIZES = [{ n: 4, name: 'Gentle' }, { n: 5, name: 'Steady' }, { n: 6, name: 'Deep', flow: true }];
+  const FREE_PRACTICE = 3;
+  function dayLog(d) { return S.puzzles[d] || (S.puzzles[d] = { daily: false, practice: 0 }); }
+  function newGame(kind) {
+    const d = todayIso(), log = dayLog(d), n = S.size || 5;
+    const key = kind === 'daily' ? `daily-${d}-${n}` : `practice-${d}-${n}-${log.practice + 1}`;
+    const g = G.generate(key, n);
+    S.game = { key, kind, n, src: g.src, base: g.base, turns: g.turns, solved: false };
+    persist();
+  }
+  function tileSvg(m, i, g) {
+    const leaf = [1, 2, 4, 8].includes(m), src = i === g.src;
+    const arms = [['M50 50V-8', 1], ['M50 50H108', 2], ['M50 50V108', 4], ['M50 50H-8', 8]].filter(([, b]) => m & b).map(([d]) => `<path d="${d}"/>`).join('');
+    const center = src ? '<circle cx="50" cy="50" r="17" class="src"/><circle cx="50" cy="50" r="7" fill="#FFF"/>'
+      : leaf ? `<g class="bud">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="50" cy="36" rx="8" ry="13" transform="rotate(${a} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="6" fill="#F1CB7E"/></g>`
+      : '<circle cx="50" cy="50" r="7"/>';
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="arms">${arms}</g>${center}</svg>`;
+  }
+  function play() {
+    const d = todayIso(), log = dayLog(d), lab = Cy.label(S.profile, d), col = PHASE_COLOR[lab];
+    if (!S.game || (S.game.solved && S.game.kind === 'daily' && !log.daily) || !S.game.key.includes(d)) newGame(log.daily ? 'practice' : 'daily');
+    const g = S.game, practiceLeft = paid() ? Infinity : Math.max(0, FREE_PRACTICE - log.practice);
+    const title = g.kind === 'daily' ? "Today's puzzle" : `Practice puzzle ${log.practice + (g.solved ? 0 : 1)}`;
+    screen.innerHTML = `
+      <div><p class="label">Flow Puzzle</p><h1>${title}</h1></div>
+      <p>Turn the tiles to send flow from the center to every flower. No timer, no score. Take it slowly.</p>
+      <div class="toggle" role="group" aria-label="Puzzle size">${SIZES.map(z => `<button data-size="${z.n}" aria-pressed="${(S.size || 5) === z.n}">${z.name}${z.flow && !paid() ? ' · Flow' : ''}</button>`).join('')}</div>
+      <div class="board ${g.solved ? 'done' : ''}" id="board" style="--n:${g.n};--ph:${col}">
+        ${g.base.map((m, i) => `<button class="tile" data-tile="${i}" aria-label="Tile ${Math.floor(i / g.n) + 1}, ${i % g.n + 1}. Tap to turn." style="--t:${g.turns[i] * 90}deg" ${g.solved ? 'disabled' : ''}>${tileSvg(m, i, g)}</button>`).join('')}
+      </div>
+      <div id="after">${afterHtml(log, practiceLeft)}</div>
+      <section class="card"><div class="row"><h2>Moon Seeds</h2><span class="quiet" id="seed-count">${S.seeds || 0} earned</span></div>
+        <p class="quiet">Every solved puzzle gives you a Moon Seed, which grows a golden flower in your Rhythm Garden.</p></section>`;
+    paint();
+  }
+  function afterHtml(log, practiceLeft) {
+    const g = S.game;
+    if (!g.solved) return '';
+    const more = practiceLeft > 0
+      ? `<button class="primary" data-practice>Play a practice puzzle${Number.isFinite(practiceLeft) ? ` (${practiceLeft} left today)` : ''}</button>`
+      : `<p class="quiet">That's all the practice puzzles for today. New ones arrive tomorrow.</p><button class="ghost" data-go="plans">Unlimited puzzles with Flow</button>`;
+    const pause = log.practice > 0 && log.practice % 5 === 0 ? '<p class="note">Nice place to pause. Your garden will be here later.</p>' : '';
+    return `<section class="reveal"><div class="rcard big flip"><span class="label">Solved · +1 Moon Seed</span><p>${g.kind === 'daily' ? "Today's flow is complete. A golden flower is growing in your garden." : 'Flow complete. Another golden flower for your garden.'}</p></div></section>${pause}${more}`;
+  }
+  function paint() {
+    const g = S.game, masks = G.apply(g.base, g.turns), on = G.powered(masks, g.n, g.src);
+    screen.querySelectorAll('.tile').forEach((t, i) => t.classList.toggle('on', on[i]));
+  }
+  function turnTile(i, el) {
+    const g = S.game; if (!g || g.solved) return;
+    g.turns[i] += 1; el.style.setProperty('--t', g.turns[i] * 90 + 'deg');
+    paint();
+    if (G.isSolved(G.apply(g.base, g.turns), g.n, g.src)) {
+      g.solved = true; S.seeds = (S.seeds || 0) + 1;
+      const log = dayLog(todayIso());
+      if (g.kind === 'daily') log.daily = true; else log.practice += 1;
+      persist();
+      const sc = $('#seed-count'); if (sc) sc.textContent = S.seeds + ' earned';
+      const board = $('#board'); board.classList.add('done');
+      board.querySelectorAll('.tile').forEach(t => { t.disabled = true; });
+      burst(board, PHASE_COLOR[Cy.label(S.profile, todayIso())]);
+      setTimeout(() => { $('#after').innerHTML = afterHtml(log, paid() ? Infinity : Math.max(0, FREE_PRACTICE - log.practice)); }, calm() ? 0 : 650);
+    } else persist();
   }
 
   function map() {
@@ -292,6 +364,7 @@
     const p = S.profile;
     screen.innerHTML = `
       <h1>You</h1>
+      <section class="card"><div class="row"><h2>Your plan</h2><span class="quiet">${paid() ? 'Flow (preview)' : 'Seed, free'}</span></div><button class="primary" data-go="plans">See plans</button></section>
       <section class="card"><h2>Your rhythm</h2><p>${p.mode === 'rhythm' ? 'Rhythm mode, a 28-day loop' : `Cycle mode, about ${p.length} days`}, started ${esc(Cy.parse(p.start).toLocaleDateString())}.</p><button class="ghost" data-edit>Edit</button></section>
       <section class="card"><h2>Your data stays here</h2><p>Check-ins, notes and cycle dates are stored only on this device. Export a copy to move phones or keep a backup.</p>
         <button class="ghost" data-export>Export my data</button>
@@ -315,7 +388,7 @@
   }
 
   // ---------- routing ----------
-  const SCREENS = { today, map, pantry, plans, settings };
+  const SCREENS = { today, play, map, pantry, plans, settings };
   function render() {
     if (!S.profile) return onboarding();
     tabs.hidden = false;
@@ -341,6 +414,14 @@
     else if (t.hasAttribute('data-close')) sheet.close();
     else if (t.hasAttribute('data-support')) openSheet(supportHtml());
     else if (t.hasAttribute('data-deck')) deckSheet();
+    else if (t.dataset.tile) turnTile(Number(t.dataset.tile), t);
+    else if (t.hasAttribute('data-practice')) { newGame('practice'); render(); }
+    else if (t.dataset.size) {
+      const n = Number(t.dataset.size);
+      if (n === 6 && !paid()) { go('plans'); return; }
+      S.size = n; const log = dayLog(todayIso());
+      if (!S.game || !S.game.solved) newGame(log.daily ? 'practice' : 'daily'); persist(); render();
+    }
     else if (t.dataset.bill) { S.yearly = t.dataset.bill === 'year'; persist(); render(); }
     else if (t.hasAttribute('data-preview')) { S.plan = paid() ? 'seed' : 'flow'; persist(); render(); }
     else if (t.hasAttribute('data-join')) openSheet('<h2>Thanks for your interest</h2><p>The founding list opens with the pilot. Sign up on nadivida.com to hear first. Nothing is charged here.</p>');
