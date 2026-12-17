@@ -83,6 +83,15 @@
       <path d="M14 29q10 4 20 0" stroke="${c}" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>`;
   }
 
+  // A painted dish for a recipe, on a soft circle in its phase colour.
+  const LOCKED_ART = { 'Cardamom tahini hot chocolate': 'lk-hotchoc', 'Roasted tomato white bean soup': 'lk-tomato', 'Herby green goddess grain bowl': 'lk-goddess', 'Chilled cucumber yoghurt soup': 'lk-cucumber' };
+  function dish(r, size = 52) {
+    const id = r.id || LOCKED_ART[r.name];
+    if (!id) return bowl(r.phase, size);
+    return `<span class="dish" style="--dish:${PHASE_COLOR[r.phase] || '#A89886'};width:${size}px;height:${size}px"><img src="art/recipes/${id}.webp" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"></span>`;
+  }
+  const HEADER_ART = { Menstrual: 'menstrual', Follicular: 'follicular', Ovulatory: 'ovulatory', Luteal: 'luteal', 'Week 1': 'menstrual', 'Week 2': 'follicular', 'Week 3': 'ovulatory', 'Week 4': 'luteal' };
+
   // Petals that burst out of a tapped button. Off under reduced motion.
   function burst(el, color) {
     if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* not supported */ }
@@ -178,7 +187,7 @@
     const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     const lens = C.lenses[prompt.lens], have = (S.cards || []).length;
     screen.innerHTML = `
-      <header class="sky" style="background:linear-gradient(160deg,${g1},${g2});--ph:${PHASE_COLOR[lab]}">
+      <header class="sky" style="background:${HEADER_ART[lab] ? `url(art/headers/${HEADER_ART[lab]}.webp) right center/cover no-repeat,` : ''}linear-gradient(160deg,${g1},${g2});--ph:${PHASE_COLOR[lab]}">
         <div class="sky-text">
           <p class="sky-label">${esc(Cy.parse(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
           <h1>${greet}${p.name ? ',<br>' + esc(p.name) : ''}</h1>
@@ -203,7 +212,7 @@
         <div class="row" style="justify-content:flex-start"><span class="pill lens" style="background:${lens.color}">${esc(prompt.lens)}</span><span class="quiet">Today's lens</span></div>
         <h2>${esc(prompt.title)}</h2><p>${esc(prompt.body)}</p>
         <button class="recipe inline" data-recipe="${recipe.id}">
-          ${bowl(recipe.phase, 52)}
+          ${dish(recipe, 60)}
           <span><h3>${esc(recipe.name)}</h3><span class="quiet">${esc(recipe.phase)} · about ${recipe.cal} cal · ${recipe.mins} min</span></span>
         </button>
       </section>
@@ -566,16 +575,16 @@
       <h1>Recipe Pantry</h1>
       <p>You've made ${made.size} of ${C.recipes.length} starter recipes.${made.size ? ' Each one you make fills a jar on your shelf.' : ' Tap one to start.'}</p>
       ${made.size >= 3 ? `<p class="note">Badge earned: Three recipes in. ${luteal >= 2 ? 'And a Luteal comfort cook.' : ''}</p>` : ''}
-      ${C.recipes.map(r => `<button class="recipe" data-recipe="${r.id}">${bowl(r.phase)}<span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · about ${r.cal} cal</span></span><span class="go">${made.has(r.id) ? 'Made ✓' : 'View'} ›</span></button>`).join('')}
+      ${C.recipes.map(r => `<button class="recipe" data-recipe="${r.id}">${dish(r, 56)}<span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · about ${r.cal} cal</span></span><span class="go">${made.has(r.id) ? 'Made ✓' : 'View'} ›</span></button>`).join('')}
       <h2 style="margin-top:8px">${paid() ? 'Coming to the full library' : 'In the full library'}</h2>
-      ${C.lockedRecipes.map(r => `<button class="recipe" data-go="${paid() ? '' : 'plans'}" ${paid() ? 'disabled' : ''}><span style="opacity:.45;display:flex">${bowl(r.phase)}</span><span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)}</span></span><span class="label">${paid() ? 'Soon' : 'Flow'}</span></button>`).join('')}
+      ${C.lockedRecipes.map(r => `<button class="recipe" data-go="${paid() ? '' : 'plans'}" ${paid() ? 'disabled' : ''}><span class="locked-dish">${dish(r, 56)}</span><span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)}</span></span><span class="label">${paid() ? 'Soon' : 'Flow'}</span></button>`).join('')}
       <p class="label">Calories are approximate. Recipes are general meal inspiration, not treatment.</p>`;
   }
 
   function recipeSheet(id) {
     const r = C.recipes.find(x => x.id === id); if (!r) return;
     const made = S.made.includes(id);
-    openSheet(`<div class="row" style="justify-content:flex-start;gap:12px">${bowl(r.phase, 72)}<span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span></div>
+    openSheet(`<div class="row" style="justify-content:flex-start;gap:12px">${dish(r, 96)}<span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span></div>
       <h2>${esc(r.name)}</h2><p class="quiet">About ${r.cal} cal per serving · ${r.mins} min</p>
       <h3>You need</h3><ul class="clean">${r.ingredients.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
       <h3>Method</h3><ol style="margin:0;padding-left:20px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>

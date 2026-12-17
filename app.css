@@ -303,3 +303,11 @@ nav button[aria-current=page] svg{translate:0 -1px}
 .welcome-art{height:auto;max-height:280px}
 .deck .rcard{min-height:150px}
 .deck .rcard.back{box-shadow:var(--shadow-1)}
+
+/* Painted recipe dishes and phase header paintings */
+.dish{flex:none;display:inline-grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--dish) 14%,transparent);position:relative}
+.dish img{width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(42,31,20,.14))}
+.locked-dish{display:flex;opacity:.55;filter:saturate(.6)}
+.sky::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(252,249,244,.35),rgba(252,249,244,0) 55%);pointer-events:none}
+.sky .sky-text{position:relative;z-index:1}
+@media (prefers-color-scheme:dark){.dish{background:color-mix(in srgb,var(--dish) 26%,transparent)}}
