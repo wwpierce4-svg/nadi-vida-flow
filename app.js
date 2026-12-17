@@ -6,24 +6,107 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const screen = $('#screen'), tabs = $('#tabs'), sheet = $('#sheet'), sheetBody = $('#sheet-body');
 
-  let S = null, tab = 'today', flash = '';
+  let S = null, tab = 'today', flash = '', reveal = null, grewToday = false;
   const paid = () => S.plan !== 'seed';
   const persist = () => Store.save(S);
   const todayIso = () => Cy.today();
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+
+  // Two neighbouring hues per phase, for the sky band behind the greeting.
+  const PHASE_GRAD = { Menstrual: ['#A9503A', '#D4876A'], Follicular: ['#456640', '#7FA06D'], Ovulatory: ['#8E6614', '#C99E42'], Luteal: ['#584833', '#8C7759'] };
+  const WEEK_PHASE = { 'Week 1': 'Menstrual', 'Week 2': 'Follicular', 'Week 3': 'Ovulatory', 'Week 4': 'Luteal' };
+  const gradFor = lab => PHASE_GRAD[WEEK_PHASE[lab] || lab] || PHASE_GRAD.Luteal;
+  const colorOn = d => PHASE_COLOR[Cy.label(S.profile, d)];
 
   // ---------- shared pieces ----------
-  function garden(leaves) {
-    const spots = [[42, 50, -1], [42, 42, 1], [42, 60, 1], [42, 34, -1], [42, 66, -1], [42, 28, 1], [42, 56, -1], [42, 46, 1], [42, 38, -1], [42, 64, 1], [42, 30, -1], [42, 52, 1]];
-    const shown = spots.slice(0, Math.min(leaves, spots.length));
-    const leaf = ([x, y, dir], i) => {
-      const w = 13 + (i % 3) * 2;
-      return `<path d="M${x} ${y}c${dir * w} -2 ${dir * (w + 4)} -10 ${dir * (w + 4)} -18c${-dir * 10} 0 ${-dir * (w + 3)} 7 ${-dir * (w + 4)} 18z" fill="${i % 2 ? '#C9D8C2' : '#A8BFA3'}"/>`;
-    };
-    const bloom = leaves >= 7 ? '<circle cx="42" cy="22" r="6" fill="#C4694A"/>' : '';
-    return `<svg class="grow" width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#4E6B55"/><path d="M42 74V${leaves ? 24 : 58}" stroke="#E9DFC9" stroke-width="3" stroke-linecap="round"/>${shown.map(leaf).join('')}${bloom}</svg>`;
+  // A ring of every day in the cycle, coloured by phase, with today glowing.
+  function cycleRing(p, d) {
+    const len = p.length || 28, now = Cy.cycleDay(p, d), R = 50, C0 = 64;
+    const start = Cy.addDays(d, 1 - now);
+    const dots = Array.from({ length: len }, (_, i) => {
+      const a = (i / len) * Math.PI * 2 - Math.PI / 2, x = C0 + R * Math.cos(a), y = C0 + R * Math.sin(a);
+      const day = Cy.addDays(start, i), on = i + 1 === now, past = i + 1 < now;
+      return on
+        ? `<circle class="pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#FFF8EC"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${colorOn(day)}"/>`
+        : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${past ? 3.6 : 3}" fill="#FFF8EC" fill-opacity="${past ? 0.9 : 0.38}"/>`;
+    }).join('');
+    return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Day ${now} of ${len}">${dots}
+      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="#FFF8EC">${now}</text>
+      <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#FFF8EC" fill-opacity=".85">of ${len} days</text></svg>`;
+  }
+
+  // The Rhythm Garden: one plant per check-in day. Taller plants on higher-
+  // energy days, flowers in the colour of that day's phase. Nothing ever wilts.
+  function gardenScene() {
+    const days = Object.keys(S.checkins).sort().slice(-24), d = todayIso();
+    const n = days.length, W = 340;
+    const plants = days.map((day, i) => {
+      const h = hash(day), ck = S.checkins[day];
+      const x = n === 1 ? W / 2 : 22 + (i / Math.max(1, n - 1)) * (W - 44) + ((h % 9) - 4);
+      const tall = 34 + (ck.Energy || 3) * 11 + (h % 10);
+      const base = 128 - (h % 6), top = base - tall, col = colorOn(day);
+      const full = METRICS.filter(m => ck[m]).length >= 3 || ck.note;
+      const lean = ((h >> 3) % 7) - 3, dir = h % 2 ? 1 : -1;
+      const flower = full
+        ? [0, 72, 144, 216, 288].map(a => `<ellipse cx="${x + lean}" cy="${top - 7}" rx="5" ry="8.5" fill="${col}" transform="rotate(${a + (h % 40)} ${x + lean} ${top})"/>`).join('') + `<circle cx="${x + lean}" cy="${top}" r="3.6" fill="#F3D9A4"/>`
+        : `<ellipse cx="${x + lean}" cy="${top}" rx="4.5" ry="6.5" fill="${col}"/>`;
+      return `<g class="${day === d && grewToday ? 'sprout' : ''}" style="transform-origin:${x}px ${base}px">
+        <path d="M${x} ${base}Q${x + lean * 2} ${(base + top) / 2} ${x + lean} ${top}" stroke="#5E7B55" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M${x + lean * 0.6} ${base - tall * 0.42}c${dir * 12} -3 ${dir * 17} -11 ${dir * 17} -18c${-dir * 9} 0 ${-dir * 16} 7 ${-dir * 17} 18z" fill="#8FAE84"/>
+        ${tall > 64 ? `<path d="M${x + lean * 0.8} ${base - tall * 0.66}c${-dir * 10} -2 ${-dir * 14} -9 ${-dir * 14} -15c${dir * 8} 0 ${dir * 13} 6 ${dir * 14} 15z" fill="#A8BFA3"/>` : ''}
+        ${flower}</g>`;
+    }).join('');
+    const seed = n ? '' : `<ellipse cx="170" cy="122" rx="7" ry="5" fill="#8C6E4A"/><path d="M170 118q-2-10 6-14" stroke="#5E7B55" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    return `<svg viewBox="0 0 ${W} 150" width="100%" role="img" aria-label="Rhythm Garden with ${n} plants">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8D2"/><stop offset="1" stop-color="#E7EDDD"/></linearGradient></defs>
+      <rect width="${W}" height="150" rx="18" fill="url(#sky)"/>
+      <circle cx="292" cy="34" r="16" fill="#F1CB7E" fill-opacity=".75"/>
+      <path d="M0 112Q90 92 170 108T340 100V150H0z" fill="#C9D6B8"/>
+      <path d="M0 126Q110 112 200 124T340 120V150H0z" fill="#B3C49F"/>
+      ${seed}${plants}</svg>`;
+  }
+
+  // A small illustrated bowl in the recipe's phase colour.
+  function bowl(phase, size = 44) {
+    const c = PHASE_COLOR[phase] || '#A89886';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="flex:none">
+      <circle cx="24" cy="24" r="23" fill="${c}" fill-opacity=".16"/>
+      <ellipse cx="24" cy="22" rx="15" ry="6" fill="${c}"/>
+      <circle cx="18" cy="20" r="3" fill="#F3D9A4"/><circle cx="27" cy="19" r="2.4" fill="#8FAE84"/><circle cx="31" cy="22" r="2" fill="#FFF8EC"/><circle cx="22" cy="23" r="1.6" fill="#FFF8EC"/>
+      <path d="M8 23h32c0 9-7 15-16 15S8 32 8 23z" fill="#FFF8EC" stroke="${c}" stroke-width="1.6"/>
+      <path d="M14 29q10 4 20 0" stroke="${c}" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>`;
+  }
+
+  // Petals that burst out of a tapped button. Off under reduced motion.
+  function burst(el, color) {
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* not supported */ }
+    if (calm() || !el) return;
+    const r = el.getBoundingClientRect(), box = document.createElement('div');
+    box.className = 'burst'; box.style.left = r.left + r.width / 2 + 'px'; box.style.top = r.top + r.height / 2 + 'px';
+    const cols = [color, '#F3D9A4', '#A8BFA3', color];
+    box.innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2, dist = 34 + (i % 3) * 14;
+      return `<i style="--dx:${(Math.cos(a) * dist).toFixed(0)}px;--dy:${(Math.sin(a) * dist).toFixed(0)}px;--r:${i * 37}deg;background:${cols[i % 4]}"></i>`;
+    }).join('');
+    document.body.appendChild(box); setTimeout(() => box.remove(), 900);
+  }
+
+  function badge(title) {
+    return `<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" class="pop">
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="48" cy="22" rx="10" ry="18" fill="${a % 90 ? '#A8BFA3' : '#C4694A'}" fill-opacity=".85" transform="rotate(${a} 48 48)"/>`).join('')}
+      <circle cx="48" cy="48" r="20" fill="#3F5A46"/><circle cx="48" cy="48" r="8" fill="#F3D9A4"/></svg>
+      <h2>${esc(title)}</h2>`;
+  }
+  function deckSheet() {
+    const have = new Set(S.cards || []);
+    openSheet(`<h2>Your Rhythm Cards</h2><p class="quiet">${have.size} of ${C.deck.length} collected. A new one appears with each day's first check-in, and you keep every one.</p>
+      <div class="deck">${C.deck.map(c => have.has(c.id)
+        ? `<div class="rcard"><span class="label">${esc(c.kind)}</span><p>${esc(c.text)}</p></div>`
+        : '<div class="rcard back" aria-label="Not found yet"></div>').join('')}</div>`);
   }
   function bars(rows) {
-    return rows.map(r => `<div class="row"><span style="width:92px;font-size:14px">${esc(r.name)}</span><div class="bar"><i style="width:${r.val ? r.val / 5 * 100 : 0}%;background:${PHASE_COLOR[r.name]}"></i></div><span style="width:30px;text-align:right;font-size:13px">${r.val ? r.val.toFixed(1) : '–'}</span></div>`).join('');
+    return rows.map(r => `<div class="row"><span style="width:92px;font-size:14px">${esc(r.name)}</span><div class="bar"><i data-w="${r.val ? r.val / 5 * 100 : 0}" style="width:0;background:${PHASE_COLOR[r.name]}"></i></div><span style="width:30px;text-align:right;font-size:13px">${r.val ? r.val.toFixed(1) : '–'}</span></div>`).join('');
   }
   function averages(metric, dates) {
     return Cy.buckets(S.profile).map(name => {
@@ -78,47 +161,63 @@
   // ---------- screens ----------
   function today() {
     const d = todayIso(), p = S.profile, ck = S.checkins[d] || {};
-    const n = Cy.daysBetween(p.start, d), lab = Cy.label(p, d);
+    const n = Cy.daysBetween(p.start, d), lab = Cy.label(p, d), [g1, g2] = gradFor(lab);
     const prompt = C.prompts[((n % C.prompts.length) + C.prompts.length) % C.prompts.length];
     const fact = C.facts[((n % C.facts.length) + C.facts.length) % C.facts.length];
     const ph = Cy.phase(p, d), pool = C.recipes.filter(r => p.mode === 'rhythm' || r.phase === ph || r.phase === 'Any phase');
     const recipe = pool[((n % pool.length) + pool.length) % pool.length];
-    const days = Object.keys(S.checkins).sort(), leaves = days.length, last = days.filter(x => x < d).pop();
-    const resting = leaves && !S.checkins[d] && last && Cy.daysBetween(last, d) > 1;
+    const days = Object.keys(S.checkins).sort(), count = days.length, last = days.filter(x => x < d).pop();
+    const resting = count && !S.checkins[d] && last && Cy.daysBetween(last, d) > 1;
+    const next = C.milestones.find(m => m.at > count);
     const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-    const lens = C.lenses[prompt.lens];
+    const lens = C.lenses[prompt.lens], have = (S.cards || []).length;
     screen.innerHTML = `
-      <div class="row" style="align-items:flex-start">
-        <div><p class="label">${esc(Cy.parse(d).toLocaleDateString(undefined, { weekday: 'long' }))} · Day ${Cy.cycleDay(p, d)}</p>
-        <h1>${greet}${p.name ? ', ' + esc(p.name) : ''}</h1></div>
-        <span class="pill" style="background:${PHASE_COLOR[lab]}">${esc(lab)}</span>
-      </div>
-      <div class="hero">${garden(leaves)}
-        <div><h2 style="font-size:16px">Rhythm Garden · ${leaves} ${leaves === 1 ? 'leaf' : 'leaves'}</h2>
-        <p style="font-size:14px">${resting ? "Your garden rested while you were away. It picks up right where it left off." : leaves ? 'Each check-in grows a leaf. Missed days never take one away.' : 'Your first check-in plants the first leaf.'}</p></div>
-      </div>
+      <header class="sky" style="background:linear-gradient(160deg,${g1},${g2})">
+        <div class="sky-text">
+          <p class="sky-label">${esc(Cy.parse(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
+          <h1>${greet}${p.name ? ',<br>' + esc(p.name) : ''}</h1>
+          <span class="glass">${esc(lab)}${p.mode === 'rhythm' ? '' : ' phase'}</span>
+        </div>
+        ${cycleRing(p, d)}
+      </header>
+      <section class="card garden">
+        ${gardenScene()}
+        <div class="row"><h2>Rhythm Garden</h2><span class="quiet">${count} ${count === 1 ? 'plant' : 'plants'}</span></div>
+        <p class="quiet">${resting ? 'Your garden rested while you were away. Nothing wilted.' : count ? `Each check-in grows a plant in today's colour.${next ? ` ${next.at - count} more until "${esc(next.title)}".` : ''}` : 'Your first check-in plants the first seed.'}</p>
+      </section>
       <section class="card" aria-labelledby="ci">
         <div class="row"><h2 id="ci">60-second check-in</h2><span class="quiet">optional</span></div>
-        ${METRICS.map(m => `<div class="row"><span class="metric">${m}</span><div class="dots" role="group" aria-label="${m}">${[1, 2, 3, 4, 5].map(v => `<button class="dot" data-m="${m}" data-v="${v}" aria-pressed="${ck[m] === v}" aria-label="${m} ${v} of 5">${v}</button>`).join('')}</div></div>`).join('')}
+        ${METRICS.map(m => `<div class="row"><span class="metric">${m}</span><div class="dots" role="group" aria-label="${m}">${[1, 2, 3, 4, 5].map(v => `<button class="dot" data-m="${m}" data-v="${v}" aria-pressed="${ck[m] === v}" aria-label="${m} ${v} of 5" style="--ph:${PHASE_COLOR[lab]}">${v}</button>`).join('')}</div></div>`).join('')}
         <label>One line about today<textarea id="ci-note" maxlength="280" placeholder="Slept badly, but the walk helped.">${esc(ck.note || '')}</textarea></label>
         ${flash ? `<p class="note" role="status">${esc(flash)}</p>` : ''}
       </section>
-      <section class="card">
+      ${reveal ? `<section class="reveal"><div class="rcard big flip"><span class="label">New Rhythm Card · ${esc(reveal.kind)}</span><p>${esc(reveal.text)}</p></div></section>` : ''}
+      <button class="deckbtn" data-deck><span class="minis">${[0, 1, 2].map(i => `<i style="background:${['#C4694A', '#A8BFA3', '#D8C3A5'][i]}"></i>`).join('')}</span><span><b>Your Rhythm Cards</b><br><span class="quiet">${have} of ${C.deck.length} collected</span></span></button>
+      <section class="card lenscard" style="--lens:${lens.color}">
         <div class="row" style="justify-content:flex-start"><span class="pill lens" style="background:${lens.color}">${esc(prompt.lens)}</span><span class="quiet">Today's lens</span></div>
         <h2>${esc(prompt.title)}</h2><p>${esc(prompt.body)}</p>
-        <button class="recipe" data-recipe="${recipe.id}" style="padding:12px 0 0;border-top:1px solid var(--line);border-radius:0;background:transparent">
-          <span class="chip" style="background:${PHASE_COLOR[recipe.phase]}"></span>
+        <button class="recipe inline" data-recipe="${recipe.id}">
+          ${bowl(recipe.phase, 52)}
           <span><h3>${esc(recipe.name)}</h3><span class="quiet">${esc(recipe.phase)} · about ${recipe.cal} cal · ${recipe.mins} min</span></span>
         </button>
       </section>
       <section class="fact"><p class="label">Fact card · evidence: ${esc(fact.evidence)}</p><p>${esc(fact.text)}</p></section>
       <button class="ghost" data-support>When to seek support</button>`;
-    flash = '';
+    flash = ''; reveal = null; grewToday = false;
     screen.querySelectorAll('.dot').forEach(b => b.addEventListener('click', () => {
       const entry = S.checkins[d] || (S.checkins[d] = {});
-      const isNew = !Object.keys(entry).length;
+      const isNew = !Object.keys(entry).length, before = Object.keys(S.checkins).length - (isNew ? 1 : 0);
       entry[b.dataset.m] = Number(b.dataset.v);
-      persist(); flash = isNew ? 'Saved on this phone only. A new leaf grew.' : 'Saved on this phone only.';
+      burst(b, PHASE_COLOR[lab]);
+      if (isNew) {
+        grewToday = true;
+        const owned = new Set(S.cards || []), left = C.deck.filter(c => !owned.has(c.id));
+        if (left.length) { reveal = left[hash(d) % left.length]; S.cards = [...owned, reveal.id]; }
+        flash = 'Saved on this phone only. A new plant is growing.';
+        const ms = C.milestones.find(m => m.at === before + 1);
+        if (ms) setTimeout(() => openSheet(`<div class="celebrate">${badge(ms.title)}<p>${esc(ms.text)}</p></div>`), calm() ? 0 : 700);
+      } else flash = 'Saved on this phone only.';
+      persist();
       const y = screen.scrollTop; render(); screen.scrollTop = y;
     }));
     $('#ci-note').addEventListener('change', e => {
@@ -158,16 +257,16 @@
       <h1>Recipe Pantry</h1>
       <p>You've made ${made.size} of ${C.recipes.length} starter recipes.${made.size ? ' Each one you make fills a jar on your shelf.' : ' Tap one to start.'}</p>
       ${made.size >= 3 ? `<p class="note">Badge earned: Three recipes in. ${luteal >= 2 ? 'And a Luteal comfort cook.' : ''}</p>` : ''}
-      ${C.recipes.map(r => `<button class="recipe" data-recipe="${r.id}"><span class="chip" style="background:${PHASE_COLOR[r.phase]}"></span><span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · about ${r.cal} cal</span></span><span class="label">${made.has(r.id) ? 'Made' : 'Try'}</span></button>`).join('')}
+      ${C.recipes.map(r => `<button class="recipe" data-recipe="${r.id}">${bowl(r.phase)}<span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · about ${r.cal} cal</span></span><span class="label">${made.has(r.id) ? 'Made' : 'Try'}</span></button>`).join('')}
       <h2 style="margin-top:8px">${paid() ? 'Coming to the full library' : 'In the full library'}</h2>
-      ${C.lockedRecipes.map(r => `<button class="recipe" data-go="${paid() ? '' : 'plans'}" ${paid() ? 'disabled' : ''}><span class="chip" style="background:${PHASE_COLOR[r.phase]};opacity:.5"></span><span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)}</span></span><span class="label">${paid() ? 'Soon' : 'Flow'}</span></button>`).join('')}
+      ${C.lockedRecipes.map(r => `<button class="recipe" data-go="${paid() ? '' : 'plans'}" ${paid() ? 'disabled' : ''}><span style="opacity:.45;display:flex">${bowl(r.phase)}</span><span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)}</span></span><span class="label">${paid() ? 'Soon' : 'Flow'}</span></button>`).join('')}
       <p class="label">Calories are approximate. Recipes are general meal inspiration, not treatment.</p>`;
   }
 
   function recipeSheet(id) {
     const r = C.recipes.find(x => x.id === id); if (!r) return;
     const made = S.made.includes(id);
-    openSheet(`<span class="pill" style="background:${PHASE_COLOR[r.phase]};align-self:flex-start">${esc(r.phase)}</span>
+    openSheet(`<div class="row" style="justify-content:flex-start;gap:12px">${bowl(r.phase, 72)}<span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span></div>
       <h2>${esc(r.name)}</h2><p class="quiet">About ${r.cal} cal per serving · ${r.mins} min</p>
       <h3>You need</h3><ul class="clean">${r.ingredients.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
       <h3>Method</h3><ol style="margin:0;padding-left:20px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -221,7 +320,10 @@
     if (!S.profile) return onboarding();
     tabs.hidden = false;
     tabs.querySelectorAll('button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    screen.className = tab;
     SCREENS[tab]();
+    const grow = () => screen.querySelectorAll('.bar i[data-w]').forEach((el, i) => { el.style.transitionDelay = calm() ? '0s' : i * 60 + 'ms'; el.style.width = el.dataset.w + '%'; });
+    calm() ? grow() : requestAnimationFrame(() => requestAnimationFrame(grow));
   }
   function go(t) { tab = SCREENS[t] ? t : 'today'; render(); screen.scrollTop = 0; screen.focus({ preventScroll: true }); }
 
@@ -232,11 +334,13 @@
     else if (t.dataset.recipe) recipeSheet(t.dataset.recipe);
     else if (t.dataset.made) {
       const id = t.dataset.made;
+      if (!S.made.includes(id)) burst(t, PHASE_COLOR[(C.recipes.find(r => r.id === id) || {}).phase] || '#C4694A');
       S.made = S.made.includes(id) ? S.made.filter(x => x !== id) : [...S.made, id];
       persist(); sheet.close(); render();
     }
     else if (t.hasAttribute('data-close')) sheet.close();
     else if (t.hasAttribute('data-support')) openSheet(supportHtml());
+    else if (t.hasAttribute('data-deck')) deckSheet();
     else if (t.dataset.bill) { S.yearly = t.dataset.bill === 'year'; persist(); render(); }
     else if (t.hasAttribute('data-preview')) { S.plan = paid() ? 'seed' : 'flow'; persist(); render(); }
     else if (t.hasAttribute('data-join')) openSheet('<h2>Thanks for your interest</h2><p>The founding list opens with the pilot. Sign up on nadivida.com to hear first. Nothing is charged here.</p>');

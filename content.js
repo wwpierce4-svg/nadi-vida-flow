@@ -95,6 +95,40 @@ window.NV_CONTENT = {
     { id: 'flow', name: 'Flow', month: '$6.99/mo', year: '$49.99/yr', desc: 'Every Cycle Map layer, the full recipe library with add-ins, the Sunday Pattern Letter, printable pages and export.', main: true },
     { id: 'circle', name: 'Circle', month: '$12.99/mo', year: '$99.99/yr', desc: 'Everything in Flow, plus a monthly live workshop, new collections included and 15% off printed journals.' }
   ],
+  // Rhythm Cards: one is revealed with each day's first check-in. Collected
+  // cards are never lost. Draft copy, in brand voice.
+  deck: [
+    { id: 'c01', kind: 'Reframe', text: "You're not inconsistent. You're rhythmic." },
+    { id: 'c02', kind: 'Reframe', text: 'Rest is part of the rhythm, not a break from it.' },
+    { id: 'c03', kind: 'Nurture', text: 'Feed the day you are having, not the day you planned.' },
+    { id: 'c04', kind: 'Align', text: 'Your experience is the authority. Averages describe groups, not you.' },
+    { id: 'c05', kind: 'Design', text: 'Plan in seasons, not sprints.' },
+    { id: 'c06', kind: 'Inspire', text: 'Done and shared beats perfect and hidden.' },
+    { id: 'c07', kind: 'Real', text: 'Productivity culture called. You let it go to voicemail.' },
+    { id: 'c08', kind: 'Nurture', text: 'A warm bowl and an early night are a strategy.' },
+    { id: 'c09', kind: 'Align', text: 'Noticing is the skill. Everything else follows.' },
+    { id: 'c10', kind: 'Design', text: 'Put the big things where you usually have room.' },
+    { id: 'c11', kind: 'Inspire', text: 'Some weeks you plant. Some weeks you harvest.' },
+    { id: 'c12', kind: 'Real', text: "Your to-do list doesn't know what day of your cycle it is. You do." },
+    { id: 'c13', kind: 'Reframe', text: 'Low energy is information, not failure.' },
+    { id: 'c14', kind: 'Nurture', text: 'Options, not rules.' },
+    { id: 'c15', kind: 'Align', text: 'Patterns appear when you stop judging the data.' },
+    { id: 'c16', kind: 'Design', text: 'Leave one evening this week unplanned, on purpose.' },
+    { id: 'c17', kind: 'Inspire', text: 'Your best ideas may not keep office hours.' },
+    { id: 'c18', kind: 'Real', text: 'You are allowed to cancel plans with yourself, too.' },
+    { id: 'c19', kind: 'Reframe', text: 'Self-trust is built one small check-in at a time.' },
+    { id: 'c20', kind: 'Nurture', text: 'Water, a walk, a window. Start there.' },
+    { id: 'c21', kind: 'Align', text: 'What felt heavy last cycle may feel light this one.' },
+    { id: 'c22', kind: 'Design', text: 'Capacity is a budget. Spend it on purpose.' },
+    { id: 'c23', kind: 'Inspire', text: 'Make something small today and let it be enough.' },
+    { id: 'c24', kind: 'Real', text: 'Hustle is not a hormone.' }
+  ],
+  milestones: [
+    { at: 3, title: 'First sprouts', text: 'Three check-ins. Your garden has started.' },
+    { at: 7, title: 'First bloom', text: 'Seven check-ins. Your first flower has opened.' },
+    { at: 14, title: 'Half a cycle', text: 'Fourteen check-ins. Patterns are starting to show.' },
+    { at: 28, title: 'Full circle', text: 'Twenty-eight check-ins. A whole rhythm, in your own words.' }
+  ],
   support: [
     'Periods that suddenly change a lot, stop for three months or more, or are very heavy',
     'Pain that stops you doing everyday things',
