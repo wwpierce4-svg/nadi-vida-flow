@@ -14,7 +14,7 @@
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
   // Two neighbouring hues per phase, for the sky band behind the greeting.
-  const PHASE_GRAD = { Menstrual: ['#A9503A', '#D4876A'], Follicular: ['#456640', '#7FA06D'], Ovulatory: ['#8E6614', '#C99E42'], Luteal: ['#584833', '#8C7759'] };
+  const PHASE_GRAD = { Menstrual: ['#8E3F3B', '#C9776B'], Follicular: ['#3D6643', '#78A274'], Ovulatory: ['#9E4626', '#D88A5C'], Luteal: ['#5C3D66', '#9677A1'] };
   const WEEK_PHASE = { 'Week 1': 'Menstrual', 'Week 2': 'Follicular', 'Week 3': 'Ovulatory', 'Week 4': 'Luteal' };
   const gradFor = lab => PHASE_GRAD[WEEK_PHASE[lab] || lab] || PHASE_GRAD.Luteal;
   const colorOn = d => PHASE_COLOR[Cy.label(S.profile, d)];
@@ -94,8 +94,8 @@
 
   function badge(title) {
     return `<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" class="pop">
-      ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="48" cy="22" rx="10" ry="18" fill="${a % 90 ? '#A8BFA3' : '#C4694A'}" fill-opacity=".85" transform="rotate(${a} 48 48)"/>`).join('')}
-      <circle cx="48" cy="48" r="20" fill="#3F5A46"/><circle cx="48" cy="48" r="8" fill="#F3D9A4"/></svg>
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="48" cy="22" rx="10" ry="18" fill="${a % 90 ? '#A8BFA3' : '#A94C47'}" fill-opacity=".85" transform="rotate(${a} 48 48)"/>`).join('')}
+      <circle cx="48" cy="48" r="20" fill="#2F5D62"/><circle cx="48" cy="48" r="8" fill="#F3D9A4"/></svg>
       <h2>${esc(title)}</h2>`;
   }
   function deckSheet() {
@@ -192,7 +192,7 @@
         ${flash ? `<p class="note" role="status">${esc(flash)}</p>` : ''}
       </section>
       ${reveal ? `<section class="reveal"><div class="rcard big flip"><span class="label">New Rhythm Card · ${esc(reveal.kind)}</span><p>${esc(reveal.text)}</p></div></section>` : ''}
-      <button class="deckbtn" data-deck><span class="minis">${[0, 1, 2].map(i => `<i style="background:${['#C4694A', '#A8BFA3', '#D8C3A5'][i]}"></i>`).join('')}</span><span><b>Your Rhythm Cards</b><br><span class="quiet">${have} of ${C.deck.length} collected</span></span></button>
+      <button class="deckbtn" data-deck><span class="minis">${[0, 1, 2].map(i => `<i style="background:${['#A94C47', '#A8BFA3', '#D8C3A5'][i]}"></i>`).join('')}</span><span><b>Your Rhythm Cards</b><br><span class="quiet">${have} of ${C.deck.length} collected</span></span></button>
       <section class="card lenscard" style="--lens:${lens.color}">
         <div class="row" style="justify-content:flex-start"><span class="pill lens" style="background:${lens.color}">${esc(prompt.lens)}</span><span class="quiet">Today's lens</span></div>
         <h2>${esc(prompt.title)}</h2><p>${esc(prompt.body)}</p>
@@ -334,7 +334,7 @@
     else if (t.dataset.recipe) recipeSheet(t.dataset.recipe);
     else if (t.dataset.made) {
       const id = t.dataset.made;
-      if (!S.made.includes(id)) burst(t, PHASE_COLOR[(C.recipes.find(r => r.id === id) || {}).phase] || '#C4694A');
+      if (!S.made.includes(id)) burst(t, PHASE_COLOR[(C.recipes.find(r => r.id === id) || {}).phase] || '#A94C47');
       S.made = S.made.includes(id) ? S.made.filter(x => x !== id) : [...S.made, id];
       persist(); sheet.close(); render();
     }
