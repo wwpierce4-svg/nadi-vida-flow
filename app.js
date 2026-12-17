@@ -35,7 +35,7 @@
         : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${past ? 3.6 : 3}" fill="${ink}" fill-opacity="${past ? 0.75 : 0.22}"/>`;
     }).join('');
     return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Day ${now} of ${len}">${dots}
-      <text x="64" y="64" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="600" font-size="28" fill="#3E342B">${now}</text>
+      <text x="64" y="64" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="500" font-size="28" fill="#006878">${now}</text>
       <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#6B5F52">of ${len} days</text></svg>`;
   }
 
