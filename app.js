@@ -67,9 +67,8 @@
     return `<svg viewBox="0 0 ${W} 150" width="100%" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Rhythm Garden with ${n} plants">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8D2"/><stop offset="1" stop-color="#E7EDDD"/></linearGradient></defs>
       <rect width="${W}" height="150" rx="18" fill="url(#sky)"/>
-      <circle cx="292" cy="34" r="16" fill="#F1CB7E" fill-opacity=".75"/>
-      <path d="M0 112Q90 92 170 108T340 100V150H0z" fill="#C9D6B8"/>
-      <path d="M0 126Q110 112 200 124T340 120V150H0z" fill="#B3C49F"/>
+      <image href="art/garden.webp" x="0" y="-41" width="${W}" height="191" preserveAspectRatio="xMidYMax slice"/>
+      <path d="M0 132Q110 122 200 130T340 128V150H0z" fill="#9FB58A" fill-opacity=".35"/>
       ${seed}${plants}${moon}</svg>`;
   }
 
@@ -136,6 +135,7 @@
     tabs.hidden = true;
     const p = S.profile || { name: '', mode: 'cycle', start: todayIso(), length: 28 };
     screen.innerHTML = `
+      <img class="welcome-art" src="art/welcome.webp" alt="" width="1000" height="750">
       <div><p class="label">Welcome to</p><h1>Nadi Vida Flow</h1></div>
       <p>You're not inconsistent. You're rhythmic. Check in for a minute a day and watch your own pattern take shape.</p>
       <form id="ob" class="card">
@@ -314,7 +314,7 @@
   ];
   const BLOOM_SVG = `${[0, 72, 144, 216, 288].map((a, k) => `<ellipse cx="20" cy="11" rx="6" ry="9" fill="${GEMS[k].col}" transform="rotate(${a} 20 20)"/>`).join('')}<circle cx="20" cy="20" r="6" fill="#F7E2A6"/>`;
   function gemSvg(c) {
-    const body = c.sp === 'bloom' ? BLOOM_SVG : GEMS[c.t].svg(GEMS[c.t].col);
+    const body = `<image href="art/${c.sp === 'bloom' ? 'bloom' : GEMS[c.t].name.toLowerCase()}.webp" x="3" y="3" width="34" height="34"/>`;
     const mark = c.sp === 'row' ? '<rect x="2" y="17.5" width="36" height="5" rx="2.5" fill="#fff" fill-opacity=".9"/>'
       : c.sp === 'col' ? '<rect x="17.5" y="2" width="5" height="36" rx="2.5" fill="#fff" fill-opacity=".9"/>'
       : c.sp === 'burst' ? '<circle cx="20" cy="20" r="17" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/>' : '';
@@ -331,11 +331,11 @@
     screen.innerHTML = `
       <div><p class="label">Play</p><h1>Games</h1></div>
       <button class="gamecard" data-view="path">
-        <span class="gc-art">${[0, 3, 1, 2].map(t => `<i>${gemSvg({ t })}</i>`).join('')}</span>
+        <span class="gc-art photo"><img src="art/basket.webp" alt="" width="76" height="76"></span>
         <span class="gc-text"><strong>Garden Match</strong><span>Swap and match to fill the harvest basket. Level ${m.unlocked} · ${total} stars</span></span>
       </button>
       <button class="gamecard" data-view="flow">
-        <span class="gc-art flowart"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 50V8M50 50H92M50 50V92" stroke="var(--ph,#A94C47)" stroke-width="12" stroke-linecap="round"/><circle cx="50" cy="50" r="14" fill="var(--ph,#A94C47)"/></svg></span>
+        <span class="gc-art photo"><img src="art/flow.webp" alt="" width="76" height="76"></span>
         <span class="gc-text"><strong>Flow Puzzle</strong><span>${log.daily ? "Today's puzzle is done. Practice is open." : "Today's puzzle is waiting."}</span></span>
       </button>
       <section class="card"><div class="row"><h2>Moon Seeds</h2><span class="quiet" id="seed-count">${S.seeds || 0} earned</span></div>

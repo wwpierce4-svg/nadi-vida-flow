@@ -292,3 +292,14 @@ nav button[aria-current=page] svg{translate:0 -1px}
   @keyframes breathe{50%{scale:1.1}}
   .lvl:not(.locked):active{scale:.92}
 }
+
+/* ---------- Illustrated artwork ---------- */
+.gc-art.photo{display:block;padding:0;overflow:hidden;background:#F6EEE6}
+.gc-art.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.welcome-art{width:calc(100% + 36px);margin:-20px -18px 0;aspect-ratio:4/3;object-fit:cover;border-radius:0 0 28px 28px;display:block;mask-image:linear-gradient(#000 80%,transparent)}
+.rcard.back{background:url(art/cardback.webp) center/cover,#CFE2E1}
+.gem svg{filter:drop-shadow(0 2px 2px rgba(60,40,30,.22))}
+@media (prefers-color-scheme:dark){.gc-art.photo{background:#3A3127}}
+.welcome-art{height:auto;max-height:280px}
+.deck .rcard{min-height:150px}
+.deck .rcard.back{box-shadow:var(--shadow-1)}
