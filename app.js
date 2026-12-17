@@ -6,6 +6,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const screen = $('#screen'), tabs = $('#tabs'), sheet = $('#sheet'), sheetBody = $('#sheet-body');
 
+  let lastView = '';
   let S = null, tab = 'today', flash = '', reveal = null, grewToday = false;
   const paid = () => S.plan !== 'seed';
   const persist = () => Store.save(S);
@@ -633,6 +634,10 @@
     tabs.querySelectorAll('button').forEach(b => b.dataset.tab === navTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
     screen.className = tab;
     SCREENS[tab]();
+    // Stagger the screen's sections in when the view changes (not on every re-render).
+    const viewKey = tab + (tab === 'play' ? ':' + playView : '');
+    if (viewKey !== lastView && !calm()) [...screen.children].forEach((el, i) => { el.style.setProperty('--i', Math.min(i, 8)); el.classList.add('rise'); });
+    lastView = viewKey;
     const grow = () => screen.querySelectorAll('.bar i[data-w]').forEach((el, i) => { el.style.transitionDelay = calm() ? '0s' : i * 60 + 'ms'; el.style.width = el.dataset.w + '%'; });
     calm() ? grow() : requestAnimationFrame(() => requestAnimationFrame(grow));
   }
