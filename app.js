@@ -384,6 +384,7 @@
   const WIN_LINES = {
     match3: ['Within the move target. Beautifully done.', 'Three stars, and not a move wasted.', 'Every goal gathered with moves to spare.', 'A tidy harvest. Your basket is full.', 'That chain of matches did the work for you.', 'Clean and unhurried. Three stars.', 'You read that board well.'],
     match: ['Cleared. Replay any time for more stars.', 'Harvest gathered. The third star will wait if you want it.', 'Done. Some boards just take a few more turns.', 'Cleared. A different first move can change the whole board.', 'That one asked for patience, and you had it.', 'Level cleared. Come back for more stars whenever you like.', 'Gathered. The board was not in a hurry, and neither were you.'],
+    stack: ['A tall harvest. Every row you cleared counted.', 'The pace built and you kept up for a good while.', 'Rows cleared, shapes settled. Play again whenever you like.', 'That stack had some beautiful moments in it.', 'Nicely played. The next one will fall differently.'],
     out: ['The basket is not full yet. A new board is one tap away.', 'Close. A different first move can change the whole board.', 'That board was stubborn. The next one will fall differently.', 'Moves are spent for this round. Try again whenever you like.', 'Not this time. Nothing is lost, and the level is still yours to clear.'],
     pause: ['Nice place to pause. Your garden will be here later.', 'A good stopping point, if you want one.', 'Five more levels behind you. Rest is part of the rhythm.', 'Step away whenever you like. Nothing here fades.'],
     daily: ["Today's flow is complete. A golden flower is growing in your garden.", "Today's puzzle is done. Another golden flower for the garden.", "Every path connected. Today's golden flower is planted.", "Solved. Your garden has a new golden flower for today."],
@@ -473,6 +474,147 @@
   const scst = () => (S.scores = S.scores || { match: {}, flowTotal: 0, flowBest: 0, last: {} });
   const fmt = n => Number(n || 0).toLocaleString('en-US');
   const matchTotal = () => Object.values(scst().match).reduce((a, b) => a + b, 0);
+  // ---------- Harvest Stack ----------
+  const SK = window.NVStack;
+  const STACK_COL = ['#3F6F68', '#C4A46B', '#74507F', '#4A7750', '#A94C47', '#C97C5D', '#A8BFA3'];
+  let stk = null, stkRaf = 0, stkLast = 0, stkAcc = 0, stkPaused = false, stkFlash = null;
+  function stackArt() {
+    const pts = [[0, 2, 0], [1, 2, 0], [2, 2, 1], [3, 2, 1], [0, 1, 2], [1, 1, 2], [3, 1, 3], [1, 0, 2], [3, 0, 3], [2, 1, 3]];
+    return `<svg viewBox="0 0 76 76" width="76" height="76"><rect width="76" height="76" fill="#EFE4D2"/>${pts.map(([x, y, c]) => `<rect x="${10 + x * 14}" y="${24 + y * 14}" width="13" height="13" rx="3" fill="${STACK_COL[c]}"/>`).join('')}</svg>`;
+  }
+  function stackScreen() {
+    const sc0 = scst();
+    screen.innerHTML = `
+      <button class="back" data-view="hub">‹ Play</button>
+      <div class="mhead"><div><p class="label">Harvest Stack</p><h1>Level <span id="sk-level">${stk ? stk.level : 1}</span></h1></div>
+        <div class="mstats"><div class="moves"><strong id="sk-lines">${stk ? stk.lines : 0}</strong><span>rows</span></div><div class="moves scorebox"><strong id="sk-score">${fmt(stk ? stk.score : 0)}</strong><span>score${sc0.stackBest ? ` · best ${fmt(sc0.stackBest)}` : ''}</span></div></div></div>
+      <div class="sk-wrap"><canvas id="sk" class="sk" role="img" aria-label="Harvest Stack board"></canvas>
+        <div class="sk-side"><p class="label">Next</p><canvas id="sk-next" class="sk-next" width="80" height="160" aria-hidden="true"></canvas>
+          <button class="ghost sk-pause" data-stack="pause">${stkPaused ? 'Resume' : 'Pause'}</button></div></div>
+      <div class="sk-pad" role="group" aria-label="Controls">
+        <button data-stack="left" aria-label="Move left">${ICON_ARROW(180)}</button>
+        <button data-stack="rot" aria-label="Turn">${ICON_TURN}</button>
+        <button data-stack="right" aria-label="Move right">${ICON_ARROW(0)}</button>
+        <button data-stack="soft" aria-label="Drop one row">${ICON_ARROW(90)}</button>
+        <button data-stack="hard" aria-label="Drop to the bottom" class="sk-hard">Drop</button>
+      </div>
+      <p class="quiet sk-tip">Tap the board to turn. Swipe left or right to move, swipe down to drop.</p>
+      <div id="skafter"></div>`;
+    if (!stk || stk.over) { if (!stk) startStack(); }
+    sizeStack(); drawStack();
+    if (stk.over) $('#skafter').innerHTML = stackOverHtml();
+    else if (!stkPaused) loopStack();
+    bindStackGestures();
+  }
+  const ICON_ARROW = deg => `<svg width="22" height="22" viewBox="0 0 24 24" style="rotate:${deg}deg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+  const ICON_TURN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>';
+  function startStack() { stk = SK.create(Date.now() & 0x7fffffff); stkPaused = false; stkAcc = 0; stkFlash = null; }
+  function sizeStack() {
+    const c = $('#sk'); if (!c) return;
+    const cw = Math.min(c.parentElement.clientWidth - 92, 300), cell = Math.floor(cw / SK.W), dpr = devicePixelRatio || 1;
+    c.style.width = cell * SK.W + 'px'; c.style.height = cell * SK.H + 'px';
+    c.width = cell * SK.W * dpr; c.height = cell * SK.H * dpr; c.dataset.cell = cell;
+  }
+  function block(ctx, x, y, s, col, alpha = 1) {
+    ctx.globalAlpha = alpha; ctx.fillStyle = col;
+    const r = Math.max(2, s * 0.18), g = 1;
+    ctx.beginPath(); ctx.roundRect(x + g, y + g, s - 2 * g, s - 2 * g, r); ctx.fill();
+    ctx.globalAlpha = alpha * 0.28; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.roundRect(x + g + s * 0.14, y + g + s * 0.1, s * 0.5, s * 0.16, s * 0.08); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  function drawStack() {
+    const c = $('#sk'); if (!c || !stk) return;
+    const dpr = devicePixelRatio || 1, cell = Number(c.dataset.cell), ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#FFFCF7'; ctx.fillRect(0, 0, cell * SK.W, cell * SK.H);
+    ctx.strokeStyle = 'rgba(62,52,43,.06)'; ctx.lineWidth = 1;
+    for (let x = 1; x < SK.W; x++) { ctx.beginPath(); ctx.moveTo(x * cell + .5, 0); ctx.lineTo(x * cell + .5, cell * SK.H); ctx.stroke(); }
+    for (let y = 1; y < SK.H; y++) { ctx.beginPath(); ctx.moveTo(0, y * cell + .5); ctx.lineTo(cell * SK.W, y * cell + .5); ctx.stroke(); }
+    stk.grid.forEach((v, i) => { if (v) block(ctx, (i % SK.W) * cell, Math.floor(i / SK.W) * cell, cell, STACK_COL[v - 1]); });
+    if (!stk.over) {
+      const gy = SK.ghostY(stk), col = STACK_COL[stk.cur.t];
+      SK.cells({ ...stk.cur, y: gy }).forEach(([x, y]) => { if (y >= 0) { ctx.strokeStyle = col; ctx.globalAlpha = .45; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x * cell + 2.5, y * cell + 2.5, cell - 5, cell - 5, 4); ctx.stroke(); ctx.globalAlpha = 1; } });
+      SK.cells(stk.cur).forEach(([x, y]) => { if (y >= 0) block(ctx, x * cell, y * cell, cell, col); });
+    }
+    if (stkFlash) { const k = 1 - (performance.now() - stkFlash.at) / 320; if (k > 0) { ctx.fillStyle = `rgba(232,206,150,${0.7 * k})`; stkFlash.rows.forEach(y => ctx.fillRect(0, y * cell, cell * SK.W, cell)); } else stkFlash = null; }
+    const n = $('#sk-next');
+    if (n) {
+      const nc = n.getContext('2d'), s = 16; nc.clearRect(0, 0, n.width, n.height);
+      stk.queue.slice(0, 3).forEach((t, k) => SK.SHAPES[t][0].forEach(([x, y]) => block(nc, 8 + x * s, 8 + k * 50 + y * s, s, STACK_COL[t], k ? 0.55 : 1)));
+    }
+    const set = (id, v) => { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; };
+    set('#sk-score', fmt(stk.score)); set('#sk-lines', stk.lines); set('#sk-level', stk.level);
+  }
+  function afterLock(n) {
+    if (n > 0) {
+      stkFlash = { rows: stk.cleared.map((y, i) => y + 0 * i), at: performance.now() };
+      if (navigator.vibrate) try { navigator.vibrate(n >= 4 ? [20, 40, 20] : 12); } catch { /* not supported */ }
+      const cb = $('#combo'); if (cb) cb.textContent = '';
+    }
+    if (stk.over) endStack();
+  }
+  function loopStack() {
+    cancelAnimationFrame(stkRaf); stkLast = performance.now();
+    const frame = now => {
+      if (playView !== 'stack' || tab !== 'play' || !$('#sk')) { stkPaused = !stk.over; return; }
+      if (stkPaused || stk.over) { drawStack(); return; }
+      stkAcc += now - stkLast; stkLast = now;
+      const sp = SK.speed(stk.level);
+      while (stkAcc >= sp && !stk.over) { stkAcc -= sp; const r = SK.tick(stk); if (r >= 0) afterLock(r); }
+      drawStack();
+      if (!stk.over) stkRaf = requestAnimationFrame(frame);
+    };
+    stkRaf = requestAnimationFrame(frame);
+  }
+  function stackAct(a) {
+    if (!stk) return;
+    if (a === 'pause') { if (stk.over) return; stkPaused = !stkPaused; const b = screen.querySelector('[data-stack=pause]'); if (b) b.textContent = stkPaused ? 'Resume' : 'Pause'; if (!stkPaused) loopStack(); return; }
+    if (a === 'again') { startStack(); $('#skafter').innerHTML = ''; loopStack(); return; }
+    if (stk.over || stkPaused) return;
+    if (a === 'left') SK.move(stk, -1); else if (a === 'right') SK.move(stk, 1); else if (a === 'rot') SK.rotate(stk, 1);
+    else if (a === 'soft') { const r = SK.soft(stk); if (r >= 0) afterLock(r); stkAcc = 0; }
+    else if (a === 'hard') { afterLock(SK.hard(stk)); stkAcc = 0; }
+    drawStack();
+  }
+  function bindStackGestures() {
+    const c = $('#sk'); if (!c) return;
+    let sx = 0, sy = 0, st0 = 0, moved = false, stepX = 0;
+    c.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st0 = performance.now(); moved = false; stepX = 0; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', e => {
+      if (!e.buttons && e.pointerType === 'mouse') return;
+      const cell = Number(c.dataset.cell) || 24, dx = e.clientX - sx, k = Math.trunc(dx / cell);
+      while (stepX < k) { stackAct('right'); stepX++; moved = true; }
+      while (stepX > k) { stackAct('left'); stepX--; moved = true; }
+    });
+    c.addEventListener('pointerup', e => {
+      const dy = e.clientY - sy, dx = e.clientX - sx, dt = performance.now() - st0;
+      if (dy > 60 && Math.abs(dy) > Math.abs(dx) * 1.5) stackAct(dt < 260 ? 'hard' : 'soft');
+      else if (!moved && Math.abs(dx) < 8 && Math.abs(dy) < 8) stackAct('rot');
+    });
+  }
+  function endStack() {
+    const sc0 = scst(), best = stk.score > (sc0.stackBest || 0);
+    if (best) sc0.stackBest = stk.score;
+    sc0.last.stack = { score: stk.score, label: `Harvest Stack · ${stk.lines} ${stk.lines === 1 ? 'row' : 'rows'} · level ${stk.level}`, at: Date.now() };
+    stk.best = best; stk.msg = line('stack'); persist();
+    const a = $('#skafter'); if (a) { a.innerHTML = stackOverHtml(); a.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
+  }
+  function stackOverHtml() {
+    return `<section class="reveal"><div class="rcard big flip"><span class="label">The stack reached the top</span>
+      <div class="bigscore"><strong>${fmt(stk.score)}</strong><span>points · ${stk.lines} rows · level ${stk.level}${stk.best ? ' · new best' : ''}</span></div>
+      <p>${esc(stk.msg || '')}</p></div></section>
+      ${stk.score ? scoreShareRow('stack') : ''}
+      <button class="primary" data-stack="again">Play again</button>
+      <button class="ghost" data-view="hub">Back to games</button>`;
+  }
+  document.addEventListener('keydown', e => {
+    if (tab !== 'play' || playView !== 'stack' || !stk || sheet.open) return;
+    const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rot', ArrowDown: 'soft', ' ': 'hard', p: 'pause', Escape: 'pause' }[e.key];
+    if (k) { e.preventDefault(); stackAct(k); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stk && !stk.over && !stkPaused) stackAct('pause'); });
+
   function scoreShareRow(game) {
     return `<div class="share-row"><button class="primary" data-share-score="${game}">Share to Together</button>${shareBtn('s:' + game, 'boxed')}</div>`;
   }
@@ -508,6 +650,7 @@
     if (playView === 'flow') return flowPuzzle();
     if (playView === 'match' && run) return matchScreen();
     if (playView === 'path') return pathScreen();
+    if (playView === 'stack') return stackScreen();
     const m = mstate(), log = dayLog(todayIso()), total = Object.values(m.stars).reduce((a, b) => a + b, 0);
     screen.innerHTML = `
       <div><p class="label">Play</p><h1>Games</h1></div>
@@ -518,6 +661,10 @@
       <button class="gamecard" data-view="flow">
         <span class="gc-art photo"><img src="art/flow.webp" alt="" width="76" height="76"></span>
         <span class="gc-text"><strong>Flow Puzzle</strong><span>${log.daily ? "Today's puzzle is done. Practice is open." : "Today's puzzle is waiting."} · ${fmt(scst().flowTotal)} points</span></span>
+      </button>
+      <button class="gamecard" data-view="stack">
+        <span class="gc-art stack-art" aria-hidden="true">${stackArt()}</span>
+        <span class="gc-text"><strong>Harvest Stack</strong><span>Guide falling shapes into full rows. ${scst().stackBest ? `Best ${fmt(scst().stackBest)} points` : 'Clear rows, the pace builds.'}</span></span>
       </button>
       <section class="card"><div class="row"><h2>Moon Seeds</h2><span class="quiet" id="seed-count">${S.seeds || 0} earned</span></div>
         <p class="quiet">Each level you clear and each puzzle you solve grows a golden flower in your Rhythm Garden.</p></section>`;
@@ -978,6 +1125,7 @@
     else if (t.hasAttribute('data-close')) sheet.close();
     else if (t.hasAttribute('data-support')) openSheet(supportHtml());
     else if (t.hasAttribute('data-deck')) deckSheet();
+    else if (t.dataset.stack) stackAct(t.dataset.stack);
     else if (t.dataset.view) { playView = t.dataset.view; if (t.dataset.view !== 'match') run = run && run.done ? null : run; render(); screen.scrollTop = 0; }
     else if (t.dataset.level) { const L = Number(t.dataset.level); if (L > FREE_LEVELS && !paid()) { go('plans'); return; } startLevel(L); }
     else if (t.dataset.answer) {
