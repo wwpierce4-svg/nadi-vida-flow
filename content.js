@@ -84,12 +84,37 @@ window.NV_CONTENT = {
       addins: [{ item: '1 grated carrot', why: 'sweetness and colour', cal: 25 }, { item: 'Caraway seeds', why: 'classic flavour', cal: 0 }],
       why: 'A fermented-foods starter. Follow safe fermentation steps and discard anything that smells off or grows mould.' }
   ],
+  // The rest of the library opens with Flow. Ids match their photos (art/recipes/lk-*.webp).
   lockedRecipes: [
-    { name: 'Cardamom tahini hot chocolate', phase: 'Luteal' },
-    { name: 'Roasted tomato white bean soup', phase: 'Menstrual' },
-    { name: 'Herby green goddess grain bowl', phase: 'Follicular' },
-    { name: 'Chilled cucumber yoghurt soup', phase: 'Ovulatory' }
+    { id: 'lk-hotchoc', name: 'Cardamom tahini hot chocolate', phase: 'Luteal', cal: 230, mins: 8,
+      ingredients: ['1 cup milk or oat milk', '1 tbsp cocoa powder', '1 tbsp tahini', '2 tsp maple syrup', 'Pinch of ground cardamom'],
+      steps: ['Warm the milk until it steams.', 'Whisk in cocoa, tahini, maple and cardamom.', 'Keep whisking until smooth and frothy.', 'Pour into a mug.'],
+      addins: [{ item: 'Pinch of sea salt', why: 'deepens the chocolate', cal: 0 }, { item: '1 tsp sesame seeds on top', why: 'crunch', cal: 17 }],
+      why: 'Tahini is made from sesame, the luteal seed in seed cycling. A warm, slow drink for evenings that want comfort.' },
+    { id: 'lk-tomato', name: 'Roasted tomato white bean soup', phase: 'Menstrual', cal: 340, mins: 35,
+      ingredients: ['2 cups cherry tomatoes', '1 can white beans, drained', '2 cups vegetable broth', '2 cloves garlic', '1 tbsp olive oil'],
+      steps: ['Roast tomatoes and garlic with the oil at 425°F for 20 minutes.', 'Add to a pot with the beans and broth.', 'Simmer 5 minutes.', 'Blend until smooth or leave chunky. Serves 2.'],
+      addins: [{ item: '1 tbsp pumpkin seeds', why: 'crunch and a menstrual-phase seed', cal: 45 }, { item: 'Torn basil', why: 'freshness', cal: 1 }],
+      why: 'Mostly hands-off, which suits lower-energy days. Beans add fibre and plant protein to a simple soup.' },
+    { id: 'lk-goddess', name: 'Herby green goddess grain bowl', phase: 'Follicular', cal: 480, mins: 20,
+      ingredients: ['1 cup cooked farro or rice', '1 cup chopped cucumber and greens', '1/2 cup chickpeas', '3 tbsp green herb yoghurt dressing'],
+      steps: ['Blend yoghurt with a handful of herbs and lemon for the dressing.', 'Pile grain, greens and chickpeas in a bowl.', 'Spoon the dressing over the top.'],
+      addins: [{ item: '1 tbsp ground flax', why: 'a follicular-phase seed', cal: 37 }, { item: '1/4 avocado', why: 'creaminess', cal: 60 }],
+      why: 'Fresh and bright for days when you feel like trying something new. Easy to batch for two lunches.' },
+    { id: 'lk-cucumber', name: 'Chilled cucumber yoghurt soup', phase: 'Ovulatory', cal: 190, mins: 10,
+      ingredients: ['2 cucumbers, chopped', '1 cup plain yoghurt', 'Juice of half a lemon', 'Handful of dill or mint', 'Pinch of salt'],
+      steps: ['Blend everything until smooth.', 'Chill at least 30 minutes.', 'Stir before serving. Serves 2.'],
+      addins: [{ item: '1 tbsp sunflower seeds', why: 'crunch and an ovulatory-phase seed', cal: 50 }, { item: 'Drizzle of olive oil', why: 'richness', cal: 40 }],
+      why: 'No cooking, cool and light. A good fit for warm days or when you want something quick between plans.' }
   ],
+  // Circle extras. Nothing here is scheduled yet; the app says so plainly.
+  circle: {
+    collections: [
+      { name: 'Perimenopause Journal pages', note: 'Planned' },
+      { name: 'Seasonal Journal', note: 'Planned' },
+      { name: 'Moon Journal', note: 'Planned' }
+    ]
+  },
   tiers: [
     { id: 'seed', name: 'Seed', month: 'Free', year: 'Free', desc: 'Daily card and check-in, Garden Match levels 1 to 15, the daily Flow Puzzle plus 3 practice puzzles, 10 recipes, first Cycle Map layer.' },
     { id: 'flow', name: 'Flow', month: '$6.99/mo', year: '$49.99/yr', desc: 'Every Cycle Map layer, every Garden Match level, unlimited Flow Puzzles and the Deep size, the full recipe library with add-ins, the Sunday Pattern Letter and printable pages.', main: true },

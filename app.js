@@ -9,6 +9,8 @@
   let lastView = '';
   let S = null, tab = 'today', flash = '', reveal = null, grewToday = false;
   const paid = () => S.plan !== 'seed';
+  const circle = () => S.plan === 'circle';
+  const PLAN_NAME = { seed: 'Seed', flow: 'Flow', circle: 'Circle' };
   const persist = () => Store.save(S);
   const todayIso = () => Cy.today();
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -167,7 +169,7 @@
   const isSaved = k => sv().items.some(x => x.k === k);
   function itemOf(k) {
     const [type, id] = k.split(':');
-    if (type === 'r') { const r = C.recipes.find(x => x.id === id); return r && { type, r, title: r.name, sub: `${r.phase} · about ${r.cal} cal`, phase: r.phase }; }
+    if (type === 'r') { const r = C.recipes.find(x => x.id === id) || C.lockedRecipes.find(x => x.id === id); return r && { type, r, title: r.name, sub: `${r.phase} · about ${r.cal} cal`, phase: r.phase }; }
     if (type === 'c') { const c = C.deck.find(x => x.id === id); return c && { type, title: c.text, sub: c.kind, label: 'Rhythm Card · ' + c.kind }; }
     if (type === 's') { const l = (S.scores && S.scores.last[id]) || null; return l && { type, title: `${fmt(l.score)} points`, sub: l.label, label: l.label, score: l.score }; }
     if (type === 'f') { const f = C.facts[Number(id)]; return f && { type, title: f.text, sub: 'Fact · evidence: ' + f.evidence, label: 'Fact card' }; }
@@ -300,7 +302,7 @@
     const n = Cy.daysBetween(p.start, d), lab = Cy.label(p, d), [g1, g2] = gradFor(lab);
     const prompt = C.prompts[((n % C.prompts.length) + C.prompts.length) % C.prompts.length];
     const fact = C.facts[((n % C.facts.length) + C.facts.length) % C.facts.length];
-    const ph = Cy.phase(p, d), pool = C.recipes.filter(r => p.mode === 'rhythm' || r.phase === ph || r.phase === 'Any phase');
+    const ph = Cy.phase(p, d), pool = (paid() ? C.recipes.concat(C.lockedRecipes) : C.recipes).filter(r => p.mode === 'rhythm' || r.phase === ph || r.phase === 'Any phase');
     const recipe = pool[((n % pool.length) + pool.length) % pool.length];
     const days = Object.keys(S.checkins).sort(), count = days.length, last = days.filter(x => x < d).pop();
     const resting = count && !S.checkins[d] && last && Cy.daysBetween(last, d) > 1;
@@ -772,14 +774,14 @@
       <p>You've made ${made.size} of ${C.recipes.length} starter recipes.${made.size ? ' Each one you make fills a jar on your shelf.' : ' Tap one to start.'}</p>
       ${made.size >= 3 ? `<p class="note">Badge earned: Three recipes in. ${luteal >= 2 ? 'And a Luteal comfort cook.' : ''}</p>` : ''}
       <div class="chips" role="group" aria-label="Filter by phase">${chips.map(c => `<button class="chip" data-filter="${c}" aria-pressed="${pantryFilter === c}" ${c !== 'All' && c !== 'Any phase' ? `style="--c:${PHASE_COLOR[c]}"` : ''}>${c}</button>`).join('')}</div>
-      <div class="pgrid">${show.map(tile).join('')}${locked.map(ltile).join('')}</div>
+      <div class="pgrid">${show.map(tile).join('')}${locked.map(paid() ? tile : ltile).join('')}</div>
       ${!show.length && !locked.length ? '<p class="quiet">No recipes for this phase yet.</p>' : ''}
       ${locked.length && !paid() ? '<p class="quiet">Recipes marked Flow open with the full library.</p>' : ''}
       <p class="label">Calories are approximate. Recipes are general meal inspiration, not treatment.</p>`;
   }
 
   function recipeSheet(id) {
-    const r = C.recipes.find(x => x.id === id); if (!r) return;
+    const r = C.recipes.find(x => x.id === id) || (paid() && C.lockedRecipes.find(x => x.id === id)); if (!r) return;
     const made = S.made.includes(id);
     openSheet(`<figure class="hero"><img src="art/recipes/${r.id}.webp" alt="" decoding="async"></figure>
       <div class="row" style="justify-content:flex-start;gap:12px"><span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span><span class="acts" style="margin-left:auto">${saveBtn('r:' + r.id)}${shareBtn('r:' + r.id)}</span></div>
@@ -788,7 +790,8 @@
       <h3>Method</h3><ol style="margin:0;padding-left:20px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
       <h3>Optional add-ins</h3><ul class="clean">${r.addins.map(a => `<li>${esc(a.item)}: ${esc(a.why)}, about +${a.cal} cal</li>`).join('')}</ul>
       <p class="note">${esc(r.why)}</p>
-      <button class="${made ? 'ghost' : 'primary'}" data-made="${r.id}">${made ? 'Remove from my pantry' : 'I made this'}</button>`);
+      <button class="${made ? 'ghost' : 'primary'}" data-made="${r.id}">${made ? 'Remove from my pantry' : 'I made this'}</button>
+      ${paid() ? `<button class="ghost" data-print="r:${r.id}">Print recipe card</button>` : ''}`);
   }
 
   function plans() {
@@ -801,8 +804,8 @@
       <section class="card"><h2>Founding member</h2><p>Flow at $39 a year, locked in for as long as you stay. Limited to the first 300 people from the Nadi Vida email list.</p></section>
       <div class="sticky-cta"><button class="accent" data-join>Join the founding list</button></div>
       <p class="label" style="text-align:center">7-day free trial when payments open. A reminder 2 days before any charge. Cancel in two taps.</p>
-      <section class="card"><h2>Pilot testing</h2><p class="quiet">Payments are not switched on yet. Testers can preview Flow features on this device.</p>
-        <button class="ghost" data-preview>${paid() ? 'Stop previewing Flow' : 'Preview Flow on this device'}</button></section>`;
+      <section class="card"><h2>Pilot testing</h2><p class="quiet">Payments are not switched on yet. Preview any plan on this device. Nothing is charged.</p>
+        <div class="toggle" role="group" aria-label="Preview a plan">${['seed', 'flow', 'circle'].map(id => `<button data-preview-plan="${id}" aria-pressed="${S.plan === id}">${PLAN_NAME[id]}</button>`).join('')}</div></section>`;
   }
 
   function settings() {
@@ -810,7 +813,9 @@
     screen.innerHTML = `
       <h1>You</h1>
       ${collectionsHtml()}
-      <section class="card"><div class="row"><h2>Your plan</h2><span class="quiet">${paid() ? 'Flow (preview)' : 'Seed, free'}</span></div><button class="primary" data-go="plans">See plans</button></section>
+      <section class="card"><div class="row"><h2>Your plan</h2><span class="quiet">${paid() ? PLAN_NAME[S.plan] + ' (preview)' : 'Seed, free'}</span></div><button class="primary" data-go="plans">${paid() ? 'Change preview plan' : 'See plans'}</button></section>
+      ${circle() ? circleHtml() : ''}
+      ${paid() ? `<section class="card"><h2>Printable pages</h2><p class="quiet">Print a page to keep beside your planner. It prints from this phone, so nothing leaves the device.</p><button class="ghost" data-print="week">Weekly check-in sheet</button><button class="ghost" data-print="map">This cycle's map summary</button></section>` : ''}
       <section class="card"><h2>Your rhythm</h2><p>${p.mode === 'rhythm' ? 'Rhythm mode, a 28-day loop' : `Cycle mode, about ${p.length} days`}, started ${esc(Cy.parse(p.start).toLocaleDateString())}.</p><button class="ghost" data-edit>Edit</button></section>
       <section class="card"><h2>Your data stays here</h2><p>Check-ins, notes and cycle dates are stored only on this device. Export a copy to move phones or keep a backup.</p>
         <button class="ghost" data-export>Export my data</button>
@@ -823,6 +828,50 @@
       try { S = Store.validate(JSON.parse(await f.text())); await persist(); flash = 'Backup imported.'; go('today'); }
       catch (err) { openSheet(`<h2>Couldn't import</h2><p>${esc(err.message)}</p>`); }
     });
+  }
+
+  // ---------- Circle ----------
+  function circleHtml() {
+    return `<section class="card circle-card"><p class="label">Circle</p><h2>Your Circle space</h2>
+      <div class="cx"><h3>Monthly live workshop</h3><p class="quiet">Workshops are not scheduled yet. When they are, the date, topic and join link will appear here, with a reminder only if you turn one on.</p></div>
+      <div class="cx"><h3>New collections, included</h3><ul class="clean">${C.circle.collections.map(c => `<li>${esc(c.name)} <span class="quiet">· ${esc(c.note)}</span></li>`).join('')}</ul><p class="quiet">Each one opens here at no extra cost when it is released.</p></div>
+      <div class="cx"><h3>15% off printed journals</h3><p class="quiet">Your member code will appear here when the printed journals go on sale.</p></div>
+    </section>`;
+  }
+
+  // ---------- printable pages ----------
+  function printPage(kind) {
+    const d = todayIso(), p = S.profile;
+    let html = '';
+    if (kind.startsWith('r:')) {
+      const id = kind.slice(2), r = C.recipes.find(x => x.id === id) || C.lockedRecipes.find(x => x.id === id);
+      html = `<p class="pl">Nadi Vida Flow · ${esc(r.phase)}</p><h1>${esc(r.name)}</h1><p>About ${r.cal} cal per serving · ${r.mins} min</p>
+        <img src="art/recipes/${r.id}.webp" alt="">
+        <h2>You need</h2><ul>${r.ingredients.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+        <h2>Method</h2><ol>${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+        <h2>Optional add-ins</h2><ul>${r.addins.map(a => `<li>${esc(a.item)}: ${esc(a.why)}, about +${a.cal} cal</li>`).join('')}</ul>
+        <p><i>${esc(r.why)}</i></p><p class="pl">Calories are approximate. General meal inspiration, not treatment.</p>`;
+    } else if (kind === 'week') {
+      const days = Array.from({ length: 7 }, (_, i) => Cy.addDays(d, i));
+      html = `<p class="pl">Nadi Vida Flow</p><h1>Weekly check-in</h1><p>Circle a number from 1 to 5. Skip any day you like.</p>
+        <table><tr><th></th>${days.map(x => `<th>${esc(Cy.parse(x).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }))}<br><small>${esc(Cy.label(p, x))}</small></th>`).join('')}</tr>
+        ${METRICS.map(m => `<tr><th>${m}</th>${days.map(() => '<td>1 2 3 4 5</td>').join('')}</tr>`).join('')}
+        <tr><th>One line</th>${days.map(() => '<td class="ln"></td>').join('')}</tr></table>
+        <p class="pl">You're not inconsistent. You're rhythmic.</p>`;
+    } else {
+      const dates = Object.keys(S.checkins);
+      html = `<p class="pl">Nadi Vida Flow</p><h1>Cycle map summary</h1><p>${dates.length} check-ins so far. Averages by ${p.mode === 'rhythm' ? 'week' : 'phase'}, from your own notes.</p>
+        ${METRICS.map(m => `<h2>${m}</h2><table>${averages(m, dates).map(r => `<tr><th>${esc(r.name)}</th><td>${r.val ? r.val.toFixed(1) + ' of 5' : 'No check-ins yet'}</td></tr>`).join('')}</table>`).join('')}
+        <p class="pl">Patterns, not predictions. Your experience is the authority.</p>`;
+    }
+    let box = document.getElementById('print'); if (!box) { box = document.createElement('div'); box.id = 'print'; document.body.appendChild(box); }
+    box.innerHTML = html;
+    document.body.classList.add('printing');
+    const done = () => document.body.classList.remove('printing');
+    addEventListener('afterprint', done, { once: true });
+    const img = box.querySelector('img');
+    const go2 = () => { try { window.print(); } catch (e) { done(); } };
+    img && !img.complete ? img.addEventListener('load', go2, { once: true }) : go2();
   }
 
   function exportData() {
@@ -905,7 +954,7 @@
     else if (t.dataset.recipe) recipeSheet(t.dataset.recipe);
     else if (t.dataset.made) {
       const id = t.dataset.made;
-      if (!S.made.includes(id)) burst(t, PHASE_COLOR[(C.recipes.find(r => r.id === id) || {}).phase] || '#A94C47');
+      if (!S.made.includes(id)) burst(t, PHASE_COLOR[(C.recipes.find(r => r.id === id) || C.lockedRecipes.find(r => r.id === id) || {}).phase] || '#A94C47');
       S.made = S.made.includes(id) ? S.made.filter(x => x !== id) : [...S.made, id];
       persist(); sheet.close(); render();
     }
@@ -940,7 +989,8 @@
       if (!S.game || !S.game.solved) newGame(log.daily ? 'practice' : 'daily'); persist(); render();
     }
     else if (t.dataset.bill) { S.yearly = t.dataset.bill === 'year'; persist(); render(); }
-    else if (t.hasAttribute('data-preview')) { S.plan = paid() ? 'seed' : 'flow'; persist(); render(); }
+    else if (t.dataset.previewPlan) { S.plan = t.dataset.previewPlan; persist(); toast(`Previewing ${PLAN_NAME[S.plan]}`); render(); }
+    else if (t.dataset.print) printPage(t.dataset.print);
     else if (t.hasAttribute('data-join')) openSheet('<h2>Thanks for your interest</h2><p>The founding list opens with the pilot. Sign up on nadivida.com to hear first. Nothing is charged here.</p>');
     else if (t.hasAttribute('data-edit')) onboarding();
     else if (t.hasAttribute('data-export')) exportData();
