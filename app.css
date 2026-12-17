@@ -1,6 +1,6 @@
 :root{
-  --bg:#F6F1E7;--card:#fff;--ink:#2A1F14;--quiet:#5C5246;--line:#ECE4D6;
-  --sage:#2F5D62;--sage-soft:#E3EEEE;--sand:#E9DFC9;--terra:#A94C47;
+  --bg:#FCF9F4;--card:#fff;--ink:#2A1F14;--quiet:#5C5246;--line:#EFE8DC;
+  --sage:#2F5D62;--sage-soft:#E3EEEE;--sand:#F3ECDF;--terra:#A94C47;
   --menstrual:#A94C47;--follicular:#4A7750;--ovulatory:#B4552F;--luteal:#74507F;
   --nurture:#A8BFA3;--align:#D8C3A5;--design:#C97C5D;--inspire:#A996C8;
   color-scheme:light;
@@ -65,12 +65,12 @@ nav[hidden]{display:none}
 /* ---------- delight layer ---------- */
 
 main.today{padding-top:0}
-.sky{margin:0 -18px;padding:max(28px,env(safe-area-inset-top)) 22px 26px;color:#FFF8EC;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:0 0 32px 32px;position:relative;overflow:hidden}
-.sky::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,248,236,.22),rgba(255,248,236,0) 70%);pointer-events:none}
-.sky h1{color:#FFF8EC;font-size:30px}
+.sky{margin:0 -18px;padding:max(28px,env(safe-area-inset-top)) 22px 26px;color:#2A1F14;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:0 0 32px 32px;position:relative;overflow:hidden}
+.sky::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.7),rgba(255,255,255,0) 70%);pointer-events:none}
+.sky h1{color:#2A1F14;font-size:30px}
 .sky-text{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.sky-label{font:500 13px Poppins,sans-serif;opacity:.9}
-.glass{font:500 13px Poppins,sans-serif;padding:6px 12px;border-radius:999px;background:rgba(255,248,236,.2);border:1px solid rgba(255,248,236,.35)}
+.sky-label{font:500 13px Poppins,sans-serif;color:#5C5246}
+.glass{font:500 13px Poppins,sans-serif;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.65);color:var(--ph);border:1px solid rgba(255,255,255,.9)}
 .ring{flex:none}
 .garden{padding:12px 12px 16px}
 .garden svg{display:block;border-radius:18px}
@@ -86,9 +86,9 @@ button:active{transform:scale(.96)}
 .minis i:nth-child(1){left:0;transform:rotate(-12deg)}.minis i:nth-child(2){left:11px}.minis i:nth-child(3){left:22px;transform:rotate(12deg)}
 .deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .rcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:120px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.4}
-.rcard.back{background:repeating-linear-gradient(45deg,#2F5D62 0 8px,#3F6F68 8px 16px);border:0}
-.rcard.big{background:linear-gradient(160deg,#2F5D62,#3F6F68);color:#FFF8EC;border:0;padding:20px;min-height:0;font-size:19px;line-height:1.35}
-.rcard.big .label{color:#E9DFC9}
+.rcard.back{background:repeating-linear-gradient(45deg,#CFE2E1 0 8px,#E3EEEE 8px 16px);border:0}
+.rcard.big{background:linear-gradient(160deg,#DCEBEB,#F3F8F7);color:#2A1F14;border:1px solid #CFE2E1;padding:20px;min-height:0;font-size:19px;line-height:1.35}
+.rcard.big .label{color:#2F5D62}
 .celebrate{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:6px}
 .burst{position:fixed;width:0;height:0;pointer-events:none;z-index:50}
 .burst i{position:absolute;left:-5px;top:-7px;width:10px;height:14px;border-radius:50% 50% 50% 0;opacity:0}

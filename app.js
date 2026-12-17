@@ -14,7 +14,7 @@
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
   // Two neighbouring hues per phase, for the sky band behind the greeting.
-  const PHASE_GRAD = { Menstrual: ['#8E3F3B', '#C9776B'], Follicular: ['#3D6643', '#78A274'], Ovulatory: ['#9E4626', '#D88A5C'], Luteal: ['#5C3D66', '#9677A1'] };
+  const PHASE_GRAD = { Menstrual: ['#F6D6CC', '#FCF0EA'], Follicular: ['#D8E9D2', '#F2F8EE'], Ovulatory: ['#F8DCC0', '#FDF1E4'], Luteal: ['#E4D6EE', '#F6F0F9'] };
   const WEEK_PHASE = { 'Week 1': 'Menstrual', 'Week 2': 'Follicular', 'Week 3': 'Ovulatory', 'Week 4': 'Luteal' };
   const gradFor = lab => PHASE_GRAD[WEEK_PHASE[lab] || lab] || PHASE_GRAD.Luteal;
   const colorOn = d => PHASE_COLOR[Cy.label(S.profile, d)];
@@ -22,18 +22,18 @@
   // ---------- shared pieces ----------
   // A ring of every day in the cycle, coloured by phase, with today glowing.
   function cycleRing(p, d) {
-    const len = p.length || 28, now = Cy.cycleDay(p, d), R = 50, C0 = 64;
+    const len = p.length || 28, now = Cy.cycleDay(p, d), R = 50, C0 = 64, ink = PHASE_COLOR[Cy.label(p, d)];
     const start = Cy.addDays(d, 1 - now);
     const dots = Array.from({ length: len }, (_, i) => {
       const a = (i / len) * Math.PI * 2 - Math.PI / 2, x = C0 + R * Math.cos(a), y = C0 + R * Math.sin(a);
       const day = Cy.addDays(start, i), on = i + 1 === now, past = i + 1 < now;
       return on
-        ? `<circle class="pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#FFF8EC"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${colorOn(day)}"/>`
-        : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${past ? 3.6 : 3}" fill="#FFF8EC" fill-opacity="${past ? 0.9 : 0.38}"/>`;
+        ? `<circle class="pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${ink}" fill-opacity=".18"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="${ink}"/>`
+        : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${past ? 3.6 : 3}" fill="${ink}" fill-opacity="${past ? 0.75 : 0.22}"/>`;
     }).join('');
     return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Day ${now} of ${len}">${dots}
-      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="#FFF8EC">${now}</text>
-      <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#FFF8EC" fill-opacity=".85">of ${len} days</text></svg>`;
+      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="${ink}">${now}</text>
+      <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#5C5246">of ${len} days</text></svg>`;
   }
 
   // The Rhythm Garden: one plant per check-in day. Taller plants on higher-
@@ -172,7 +172,7 @@
     const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     const lens = C.lenses[prompt.lens], have = (S.cards || []).length;
     screen.innerHTML = `
-      <header class="sky" style="background:linear-gradient(160deg,${g1},${g2})">
+      <header class="sky" style="background:linear-gradient(160deg,${g1},${g2});--ph:${PHASE_COLOR[lab]}">
         <div class="sky-text">
           <p class="sky-label">${esc(Cy.parse(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
           <h1>${greet}${p.name ? ',<br>' + esc(p.name) : ''}</h1>
