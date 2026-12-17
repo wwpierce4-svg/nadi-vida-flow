@@ -91,8 +91,8 @@ window.NV_CONTENT = {
     { name: 'Chilled cucumber yoghurt soup', phase: 'Ovulatory' }
   ],
   tiers: [
-    { id: 'seed', name: 'Seed', month: 'Free', year: 'Free', desc: 'Daily card and check-in, the daily Flow Puzzle plus 3 practice puzzles, 10 recipes, first Cycle Map layer.' },
-    { id: 'flow', name: 'Flow', month: '$6.99/mo', year: '$49.99/yr', desc: 'Every Cycle Map layer, unlimited Flow Puzzles and the Deep size, the full recipe library with add-ins, the Sunday Pattern Letter and printable pages.', main: true },
+    { id: 'seed', name: 'Seed', month: 'Free', year: 'Free', desc: 'Daily card and check-in, Garden Match levels 1 to 15, the daily Flow Puzzle plus 3 practice puzzles, 10 recipes, first Cycle Map layer.' },
+    { id: 'flow', name: 'Flow', month: '$6.99/mo', year: '$49.99/yr', desc: 'Every Cycle Map layer, every Garden Match level, unlimited Flow Puzzles and the Deep size, the full recipe library with add-ins, the Sunday Pattern Letter and printable pages.', main: true },
     { id: 'circle', name: 'Circle', month: '$12.99/mo', year: '$99.99/yr', desc: 'Everything in Flow, plus a monthly live workshop, new collections included and 15% off printed journals.' }
   ],
   // Rhythm Cards: one is revealed with each day's first check-in. Collected

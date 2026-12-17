@@ -252,12 +252,13 @@
       : '<circle cx="50" cy="50" r="7"/>';
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="arms">${arms}</g>${center}</svg>`;
   }
-  function play() {
+  function flowPuzzle() {
     const d = todayIso(), log = dayLog(d), lab = Cy.label(S.profile, d), col = PHASE_COLOR[lab];
     if (!S.game || (S.game.solved && S.game.kind === 'daily' && !log.daily) || !S.game.key.includes(d)) newGame(log.daily ? 'practice' : 'daily');
     const g = S.game, practiceLeft = paid() ? Infinity : Math.max(0, FREE_PRACTICE - log.practice);
     const title = g.kind === 'daily' ? "Today's puzzle" : `Practice puzzle ${log.practice + (g.solved ? 0 : 1)}`;
     screen.innerHTML = `
+      <button class="back" data-view="hub">‹ Play</button>
       <div><p class="label">Flow Puzzle</p><h1>${title}</h1></div>
       <p>Turn the tiles to send flow from the center to every flower. No timer, no score. Take it slowly.</p>
       <div class="toggle" role="group" aria-label="Puzzle size">${SIZES.map(z => `<button data-size="${z.n}" aria-pressed="${(S.size || 5) === z.n}">${z.name}${z.flow && !paid() ? ' · Flow' : ''}</button>`).join('')}</div>
@@ -297,6 +298,189 @@
       burst(board, PHASE_COLOR[Cy.label(S.profile, todayIso())]);
       setTimeout(() => { $('#after').innerHTML = afterHtml(log, paid() ? Infinity : Math.max(0, FREE_PRACTICE - log.practice)); }, calm() ? 0 : 650);
     } else persist();
+  }
+
+
+  // ---------- Play hub + Garden Match ----------
+  const MX = window.NVMatch, FREE_LEVELS = 15;
+  const GEMS = [
+    { name: 'Berry', col: '#74507F', svg: c => `<circle cx="15" cy="23" r="7" fill="${c}"/><circle cx="25" cy="23" r="7" fill="${c}"/><circle cx="20" cy="15" r="7" fill="${c}"/><circle cx="17" cy="13" r="2" fill="#fff" fill-opacity=".55"/><path d="M20 8q3-4 7-3" stroke="#4A7750" stroke-width="2.4" fill="none" stroke-linecap="round"/>` },
+    { name: 'Leaf', col: '#4A7750', svg: c => `<path d="M8 31C8 16 18 8 32 8c0 15-9 24-24 23z" fill="${c}"/><path d="M10 29L27 13" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>` },
+    { name: 'Citrus', col: '#E0883A', svg: c => `<circle cx="20" cy="20" r="13" fill="${c}"/><circle cx="20" cy="20" r="9.5" fill="#FBD9A8"/>${[0, 60, 120].map(a => `<path d="M20 11V29" stroke="${c}" stroke-width="1.6" transform="rotate(${a} 20 20)"/>`).join('')}` },
+    { name: 'Pom', col: '#A94C47', svg: c => `<path d="M20 6C20 6 32 19 32 25a12 12 0 0 1-24 0C8 19 20 6 20 6z" fill="${c}"/><ellipse cx="15.5" cy="23" rx="2.4" ry="4" fill="#fff" fill-opacity=".5"/>` },
+    { name: 'Grain', col: '#D9A62E', svg: c => `<ellipse cx="20" cy="20" rx="8" ry="13" fill="${c}" transform="rotate(25 20 20)"/><path d="M15 11q5 9 10 18" stroke="#fff" stroke-opacity=".6" stroke-width="1.8" fill="none"/>` },
+    { name: 'Dew', col: '#3F8C93', svg: c => `<path d="M20 5l5 10 10 5-10 5-5 10-5-10-10-5 10-5z" fill="${c}"/><circle cx="20" cy="20" r="3" fill="#fff" fill-opacity=".7"/>` },
+  ];
+  const BLOOM_SVG = `${[0, 72, 144, 216, 288].map((a, k) => `<ellipse cx="20" cy="11" rx="6" ry="9" fill="${GEMS[k].col}" transform="rotate(${a} 20 20)"/>`).join('')}<circle cx="20" cy="20" r="6" fill="#F7E2A6"/>`;
+  function gemSvg(c) {
+    const body = c.sp === 'bloom' ? BLOOM_SVG : GEMS[c.t].svg(GEMS[c.t].col);
+    const mark = c.sp === 'row' ? '<rect x="2" y="17.5" width="36" height="5" rx="2.5" fill="#fff" fill-opacity=".9"/>'
+      : c.sp === 'col' ? '<rect x="17.5" y="2" width="5" height="36" rx="2.5" fill="#fff" fill-opacity=".9"/>'
+      : c.sp === 'burst' ? '<circle cx="20" cy="20" r="17" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/>' : '';
+    return `<svg viewBox="0 0 40 40" aria-hidden="true">${body}${mark}</svg>`;
+  }
+  const mstate = () => (S.match = S.match || { unlocked: 1, stars: {}, cleared: {} });
+  let playView = 'hub', run = null, busy = false;
+
+  function play() {
+    if (playView === 'flow') return flowPuzzle();
+    if (playView === 'match' && run) return matchScreen();
+    if (playView === 'path') return pathScreen();
+    const m = mstate(), log = dayLog(todayIso()), total = Object.values(m.stars).reduce((a, b) => a + b, 0);
+    screen.innerHTML = `
+      <div><p class="label">Play</p><h1>Games</h1></div>
+      <button class="gamecard" data-view="path">
+        <span class="gc-art">${[0, 3, 1, 2].map(t => `<i>${gemSvg({ t })}</i>`).join('')}</span>
+        <span class="gc-text"><strong>Garden Match</strong><span>Swap and match to fill the harvest basket. Level ${m.unlocked} · ${total} stars</span></span>
+      </button>
+      <button class="gamecard" data-view="flow">
+        <span class="gc-art flowart"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 50V8M50 50H92M50 50V92" stroke="var(--ph,#A94C47)" stroke-width="12" stroke-linecap="round"/><circle cx="50" cy="50" r="14" fill="var(--ph,#A94C47)"/></svg></span>
+        <span class="gc-text"><strong>Flow Puzzle</strong><span>${log.daily ? "Today's puzzle is done. Practice is open." : "Today's puzzle is waiting."}</span></span>
+      </button>
+      <section class="card"><div class="row"><h2>Moon Seeds</h2><span class="quiet" id="seed-count">${S.seeds || 0} earned</span></div>
+        <p class="quiet">Each level you clear and each puzzle you solve grows a golden flower in your Rhythm Garden.</p></section>`;
+  }
+
+  function pathScreen() {
+    const m = mstate(), top = Math.max(m.unlocked + 3, 8);
+    const nodes = [];
+    for (let L = 1; L <= top; L++) {
+      const locked = L > m.unlocked, flowLock = L > FREE_LEVELS && !paid(), st = m.stars[L] || 0;
+      const off = [0, 1, 2, 1][L % 4];
+      nodes.push(`<li style="--off:${off}"><button class="lvl ${locked ? 'locked' : ''} ${L === m.unlocked ? 'current' : ''} ${flowLock ? 'flowlock' : ''}" data-level="${L}" ${locked ? 'disabled' : ''} aria-label="Level ${L}${locked ? ', locked' : `, ${st} stars`}${flowLock ? ', Flow' : ''}">
+        <span>${L}</span><em>${'★'.repeat(st)}${'☆'.repeat(locked ? 0 : 3 - st)}</em>${flowLock ? '<b>Flow</b>' : ''}</button></li>`);
+    }
+    screen.innerHTML = `
+      <button class="back" data-view="hub">‹ Play</button>
+      <div><p class="label">Garden Match</p><h1>Harvest path</h1></div>
+      <p class="quiet">Clear a level to open the next one. Stars come from finishing within the move target, and you can always keep playing past it.</p>
+      <ol class="path">${nodes.join('')}</ol>
+      ${!paid() ? `<p class="note">Levels 1 to ${FREE_LEVELS} are free. Flow opens every level after that, with new ones as you go.</p>` : ''}`;
+    const cur = screen.querySelector('.lvl.current'); if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+
+  function startLevel(L) {
+    const lvl = MX.level(L), st = MX.create(lvl.key + '-' + (mstate().stars[L] ? Date.now() : 0), 7, lvl.types);
+    run = { lvl, st, used: 0, left: { ...lvl.goals }, done: false, sel: null };
+    playView = 'match'; render(); screen.scrollTop = 0;
+  }
+  function goalsHtml() {
+    return Object.entries(run.left).map(([t, v]) => `<span class="goal ${v === 0 ? 'met' : ''}" data-goal="${t}"><i>${gemSvg({ t: Number(t) })}</i><b>${v === 0 ? '✓' : v}</b></span>`).join('');
+  }
+  function movesHtml() {
+    const r = run.lvl.moves - run.used;
+    return r >= 0 ? `<strong>${r}</strong><span>moves for 3 stars</span>` : `<strong>+${-r}</strong><span>extra moves, keep going</span>`;
+  }
+  function matchScreen() {
+    const col = PHASE_COLOR[Cy.label(S.profile, todayIso())];
+    screen.innerHTML = `
+      <button class="back" data-view="path">‹ Path</button>
+      <div class="mhead"><div><p class="label">Garden Match</p><h1>Level ${run.lvl.L}</h1></div><div class="moves" id="moves">${movesHtml()}</div></div>
+      <div class="goals" id="goals" aria-label="Goals">${goalsHtml()}</div>
+      <div class="mboard" id="mboard" style="--ph:${col}" role="grid" aria-label="Garden Match board. Tap a tile, then a neighbour, to swap."></div>
+      <p class="combo" id="combo" aria-live="polite"></p>
+      <div id="mafter"></div>`;
+    drawBoard(run.st.g, true);
+    if (run.done) $('#mafter').innerHTML = winHtml(run.result);
+    bindBoard();
+  }
+  function drawBoard(grid, instant) {
+    const board = $('#mboard'); if (!board) return;
+    const seen = new Set();
+    grid.forEach((c, i) => {
+      if (!c) return; seen.add(String(c.id));
+      let el = board.querySelector(`[data-id="${c.id}"]`);
+      const x = i % 7, y = (i / 7) | 0;
+      if (!el) {
+        el = document.createElement('button'); el.className = 'gem'; el.dataset.id = c.id;
+        el.style.setProperty('--x', x); el.style.setProperty('--y', c.from != null && !instant && !calm() ? c.from : y);
+        if (c.born && !calm()) el.classList.add('born');
+        board.appendChild(el);
+        if (c.from != null && !instant && !calm()) { void el.offsetWidth; }
+      }
+      el.innerHTML = gemSvg(c); el.dataset.i = i;
+      el.setAttribute('aria-label', `${c.sp === 'bloom' ? 'Bloom' : GEMS[c.t].name}${c.sp && c.sp !== 'bloom' ? ' special' : ''}, row ${y + 1}, column ${x + 1}`);
+      el.style.setProperty('--x', x); el.style.setProperty('--y', y);
+      el.classList.toggle('sel', run.sel === i);
+    });
+    board.querySelectorAll('.gem').forEach(el => {
+      if (seen.has(el.dataset.id) || el.classList.contains('gone')) return;
+      el.classList.add('gone'); el.disabled = true; setTimeout(() => el.remove(), calm() ? 0 : 230);
+    });
+  }
+  const wait = ms => new Promise(r => setTimeout(r, calm() ? Math.min(ms, 40) : ms));
+  const CHEERS = ['', 'Flowing', 'In rhythm', 'Blooming', 'Radiant', 'Full harvest'];
+  async function trySwap(a, b) {
+    if (busy || run.done || !MX.adjacent(7, a, b)) return;
+    busy = true; run.sel = null;
+    const board = $('#mboard'), ea = board.querySelector(`[data-i="${a}"]`), eb = board.querySelector(`[data-i="${b}"]`);
+    const pos = i => [i % 7, (i / 7) | 0];
+    const mv = (el, i) => { const [x, y] = pos(i); el.style.setProperty('--x', x); el.style.setProperty('--y', y); };
+    mv(ea, b); mv(eb, a); await wait(170);
+    const res = MX.swap(run.st, a, b);
+    if (!res) { mv(ea, a); mv(eb, b); ea.classList.add('nope'); setTimeout(() => ea.classList.remove('nope'), 400); await wait(170); busy = false; drawBoard(run.st.g, true); return; }
+    run.used += 1;
+    for (const step of res.steps) {
+      Object.entries(step.counts).forEach(([t, c]) => { if (run.left[t] != null) run.left[t] = Math.max(0, run.left[t] - c); });
+      drawBoard(step.mid);
+      if (step.made.length && navigator.vibrate) try { navigator.vibrate(15); } catch { /* not supported */ }
+      if (step.combo >= 1) { const cb = $('#combo'); cb.textContent = CHEERS[Math.min(step.combo, 5)]; cb.classList.remove('show'); void cb.offsetWidth; cb.classList.add('show'); }
+      $('#goals').innerHTML = goalsHtml();
+      await wait(210);
+      drawBoard(step.after);
+      await wait(260);
+    }
+    drawBoard(res.grid);
+    if (res.shuffled) { const cb = $('#combo'); cb.textContent = 'Fresh harvest, tiles reshuffled'; cb.classList.remove('show'); void cb.offsetWidth; cb.classList.add('show'); await wait(300); }
+    $('#moves').innerHTML = movesHtml();
+    if (Object.values(run.left).every(v => v === 0)) win();
+    busy = false;
+  }
+  function win() {
+    const m = mstate(), L = run.lvl.L, stars = MX.stars(run.lvl, run.used), first = !m.cleared[L];
+    m.stars[L] = Math.max(m.stars[L] || 0, stars); m.cleared[L] = true;
+    m.unlocked = Math.max(m.unlocked, L + 1);
+    if (first) S.seeds = (S.seeds || 0) + 1;
+    persist();
+    run.done = true; run.result = { stars, first };
+    burst($('#mboard'), PHASE_COLOR[Cy.label(S.profile, todayIso())]);
+    $('#mafter').innerHTML = winHtml(run.result);
+    $('#mafter').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }
+  function winHtml(r) {
+    const L = run.lvl.L, next = L + 1, nextLocked = next > FREE_LEVELS && !paid();
+    return `<section class="reveal"><div class="rcard big flip winner">
+      <div class="stars">${[1, 2, 3].map(k => `<span class="${k <= r.stars ? 'on' : ''}" style="--k:${k}">★</span>`).join('')}</div>
+      <span class="label">Level ${L} cleared${r.first ? ' · +1 Moon Seed' : ''}</span>
+      <p>${r.stars === 3 ? 'Within the move target. Beautifully done.' : 'Cleared. Replay any time for more stars.'}${r.first ? ' A golden flower is growing in your garden.' : ''}</p></div></section>
+      ${nextLocked ? `<p class="quiet">You've cleared every free level. Flow opens the rest of the path.</p><button class="primary" data-go="plans">See Flow</button>` : `<button class="primary" data-level="${next}">Next level</button>`}
+      <button class="ghost" data-view="path">Back to the path</button>
+      ${L % 5 === 0 ? '<p class="note">Nice place to pause. Your garden will be here later.</p>' : ''}`;
+  }
+  function bindBoard() {
+    const board = $('#mboard'); let start = null;
+    board.addEventListener('pointerdown', e => {
+      const el = e.target.closest('.gem'); if (!el || busy || run.done) return;
+      start = { i: Number(el.dataset.i), x: e.clientX, y: e.clientY };
+    });
+    board.addEventListener('pointerup', e => {
+      if (!start) return; const s = start; start = null;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
+        const [x, y] = [s.i % 7, (s.i / 7) | 0];
+        const j = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? (x < 6 ? s.i + 1 : -1) : (x > 0 ? s.i - 1 : -1)) : (dy > 0 ? (y < 6 ? s.i + 7 : -1) : (y > 0 ? s.i - 7 : -1));
+        if (j >= 0) trySwap(s.i, j);
+        return;
+      }
+      tapGem(s.i);
+    });
+    board.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.gem')) { e.preventDefault(); tapGem(Number(e.target.closest('.gem').dataset.i)); } });
+  }
+  function tapGem(i) {
+    if (busy || run.done) return;
+    if (run.sel != null && MX.adjacent(7, run.sel, i)) return trySwap(run.sel, i);
+    run.sel = run.sel === i ? null : i;
+    $('#mboard').querySelectorAll('.gem').forEach(el => el.classList.toggle('sel', Number(el.dataset.i) === run.sel));
   }
 
   function map() {
@@ -414,6 +598,8 @@
     else if (t.hasAttribute('data-close')) sheet.close();
     else if (t.hasAttribute('data-support')) openSheet(supportHtml());
     else if (t.hasAttribute('data-deck')) deckSheet();
+    else if (t.dataset.view) { playView = t.dataset.view; if (t.dataset.view !== 'match') run = run && run.done ? null : run; render(); screen.scrollTop = 0; }
+    else if (t.dataset.level) { const L = Number(t.dataset.level); if (L > FREE_LEVELS && !paid()) { go('plans'); return; } startLevel(L); }
     else if (t.dataset.tile) turnTile(Number(t.dataset.tile), t);
     else if (t.hasAttribute('data-practice')) { newGame('practice'); render(); }
     else if (t.dataset.size) {

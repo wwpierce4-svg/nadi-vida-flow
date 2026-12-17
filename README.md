@@ -22,10 +22,12 @@ fill in over time. It installs to the phone home screen and works offline.
 | --- | --- |
 | `index.html` | App shell and tab bar |
 | `app.css` | Brand styles (sage, cream, terracotta; Poppins and Lora), light and dark |
-| `app.js` | Screens: onboarding, Today, Map, Pantry, Plans, You |
+| `app.js` | Screens: onboarding, Today, Play (Garden Match, Flow Puzzle), Map, Pantry, Plans, You |
 | `content.js` | Draft daily prompts, fact cards, recipes and tier copy |
 | `store.js` | On-device storage, export and import validation |
 | `cycle.js` | Cycle day, phase lens and Rhythm mode helpers |
+| `match.js` | Garden Match engine: swaps, cascades, special tiles, generated levels. Move targets were calibrated with a greedy bot (30 boards per level, 75th percentile plus slack). |
+| `game.js` | Flow Puzzle engine: seeded, always-solvable tile-turning puzzles |
 | `sw.js`, `manifest.webmanifest` | Offline support and home-screen install |
 
 ## Run it locally

@@ -132,3 +132,50 @@ main>*{flex-shrink:0}
   .tile:active{transform:scale(.96)}
   .board.done .tile.on .bud{animation:pop .5s ease-out;transform-box:fill-box;transform-origin:center}
 }
+
+/* Play hub */
+.back{align-self:flex-start;background:transparent;color:var(--sage);padding:4px 0;min-height:36px;font-family:Poppins,sans-serif}
+.gamecard{display:flex;gap:14px;align-items:center;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 6px 18px rgba(47,93,98,.07)}
+.gc-art{flex:0 0 76px;height:76px;border-radius:18px;background:linear-gradient(135deg,#F6D6CC,#E4D6EE);display:grid;grid-template-columns:1fr 1fr;padding:8px;gap:2px}
+.gc-art i{display:block}.gc-art svg{width:100%;height:100%;display:block}
+.gc-art.flowart{display:block;background:linear-gradient(135deg,#D8E9D2,#F8DCC0)}
+.gc-text{display:flex;flex-direction:column;gap:4px}.gc-text strong{font-family:Poppins,sans-serif;font-size:1.1rem}.gc-text span{color:#6B5F55;font-size:.95rem}
+
+/* Harvest path */
+.path{list-style:none;margin:0;padding:8px 0;display:flex;flex-direction:column;gap:14px;align-items:flex-start;background:linear-gradient(#FCF9F4,#EEF4EA);border-radius:24px}
+.path li{margin-left:calc(18% + var(--off) * 22%)}
+.lvl{width:68px;height:68px;border-radius:50%;background:#fff;color:var(--ink);border:3px solid var(--sage);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;position:relative;box-shadow:0 4px 12px rgba(47,93,98,.15)}
+.lvl span{font-family:Poppins,sans-serif;font-size:1.2rem;line-height:1}.lvl em{font-style:normal;color:#D9A62E;font-size:.72rem;letter-spacing:1px}
+.lvl.current{background:var(--sage);color:#fff}.lvl.current em{color:#F7E2A6}
+.lvl.locked{border-color:#E2D8C8;color:#B5A898;background:#F8F3EA;box-shadow:none}
+.lvl b{position:absolute;bottom:-8px;background:var(--luteal);color:#fff;font:600 .62rem Poppins,sans-serif;padding:2px 6px;border-radius:99px}
+
+/* Garden Match */
+.mhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.moves{background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 12px;text-align:center;display:flex;flex-direction:column;min-width:96px}
+.moves strong{font:600 1.6rem Poppins,sans-serif;color:var(--sage);line-height:1.1}.moves span{font-size:.72rem;color:#6B5F55}
+.goals{display:flex;gap:8px;flex-wrap:wrap}
+.goal{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 6px}
+.goal i{width:28px;height:28px;display:block}.goal svg{width:100%;height:100%}.goal b{font:600 1rem Poppins,sans-serif}
+.goal.met{background:#E8F1E4;border-color:#BFD5B6}.goal.met b{color:var(--follicular)}
+.mboard{position:relative;width:100%;aspect-ratio:1;background:linear-gradient(160deg,#FFFDF8,#F3ECDF);border-radius:22px;border:1px solid var(--line);overflow:hidden;touch-action:none;box-shadow:inset 0 2px 8px rgba(120,100,70,.08)}
+.gem{position:absolute;left:0;top:0;width:calc(100% / 7);height:calc(100% / 7);padding:3px;background:transparent;border:0;border-radius:12px;min-height:0;transform:translate(calc(var(--x) * 100%),calc(var(--y) * 100%));cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gem svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1.5px rgba(60,40,30,.18))}
+.gem.sel{background:rgba(47,93,98,.14);outline:2px solid var(--sage);outline-offset:-2px}
+.gem:focus-visible{outline:3px solid var(--sage);outline-offset:-3px}
+.combo{height:1.6em;margin:0;text-align:center;font:600 1.15rem Poppins,sans-serif;color:var(--sage);opacity:0}
+.combo.show{opacity:1}
+.stars{display:flex;justify-content:center;gap:6px;font-size:2.4rem;color:#E2D8C8;line-height:1}.stars .on{color:#E9B949}
+@media (prefers-reduced-motion:no-preference){
+  .gem{transition:transform .2s cubic-bezier(.3,.7,.4,1.1)}
+  .gem.gone{animation:gone .22s ease-in forwards}
+  @keyframes gone{to{opacity:0;transform:translate(calc(var(--x) * 100%),calc(var(--y) * 100%)) scale(.2) rotate(40deg)}}
+  .gem.born svg{animation:pop .45s ease-out}
+  .gem.nope svg{animation:nope .35s}
+  @keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .combo.show{animation:cheer 1s ease-out forwards}
+  @keyframes cheer{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0}}
+  .stars .on{animation:pop .5s ease-out backwards;animation-delay:calc(var(--k) * .18s)}
+  .lvl.current{animation:lvlpulse 2.4s ease-in-out infinite}
+  @keyframes lvlpulse{0%,100%{box-shadow:0 0 0 0 rgba(47,93,98,.35)}50%{box-shadow:0 0 0 10px rgba(47,93,98,0)}}
+}
