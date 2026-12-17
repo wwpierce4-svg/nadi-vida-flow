@@ -530,3 +530,7 @@ html[data-dir=back]{--vt:-1}
 .sk-pad .sk-hard{background:var(--sage);color:#fff;font:500 12px Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .sk-tip{text-align:center;margin:0;font-size:13px}
 #skafter{display:flex;flex-direction:column;gap:10px}
+
+/* Brand logo */
+.brand-logo{display:block;width:min(260px,70%);height:auto;margin:4px auto 0}
+.brandmark{display:block;width:46px;height:auto;margin:8px auto 0;opacity:.9}

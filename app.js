@@ -250,6 +250,7 @@
       const lines = wrap(x, it.title, 760), top = 680 - (lines.length - 1) * 42;
       lines.forEach((l, i) => x.fillText(l, W / 2, top + i * 84));
     }
+    const mk = await loadImg('art/logo-mark.webp'); if (mk) x.drawImage(mk, W / 2 - 63, 1116, 126, 70);
     x.fillStyle = teal; x.font = '500 30px Poppins, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '8px'; x.fillText('NADI VIDA FLOW', W / 2, 1220); if ('letterSpacing' in x) x.letterSpacing = '0px';
     x.fillStyle = '#6B5F52'; x.font = 'italic 32px Lora, Georgia, serif'; x.fillText('Whole food. Whole cycle. Whole self.', W / 2, 1272);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
@@ -268,6 +269,7 @@
     const p = S.profile || { name: '', mode: 'cycle', start: todayIso(), length: 28 };
     screen.innerHTML = `
       <img class="welcome-art" src="art/welcome.webp" alt="" width="1000" height="750">
+      <img class="brand-logo" src="art/logo.webp" alt="Nadi Vida, Flow of Life" width="640" height="514">
       <div><p class="label">Welcome to</p><h1>Nadi Vida Flow</h1></div>
       <p>You're not inconsistent. You're rhythmic. Check in for a minute a day and watch your own pattern take shape.</p>
       <form id="ob" class="card">
@@ -986,7 +988,8 @@
         <label class="ghost filebtn">Import a backup<input type="file" id="import" accept="application/json,.json" class="sr-only"></label>
         <button class="ghost" data-wipe style="color:var(--terra)">Delete everything</button></section>
       <section class="card">${supportHtml()}</section>
-      <p class="label">Nadi Vida Flow pilot · Content is general wellness education, not medical advice.</p>`;
+      <img class="brandmark" src="art/logo-mark.webp" alt="" width="360" height="200">
+      <p class="label" style="text-align:center">Nadi Vida Flow pilot · Content is general wellness education, not medical advice.</p>`;
     $('#import').addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
       try { S = Store.validate(JSON.parse(await f.text())); await persist(); flash = 'Backup imported.'; go('today'); }
