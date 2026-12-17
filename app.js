@@ -35,7 +35,7 @@
         : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${past ? 3.6 : 3}" fill="${ink}" fill-opacity="${past ? 0.75 : 0.22}"/>`;
     }).join('');
     return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Day ${now} of ${len}">${dots}
-      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="#3E342B">${now}</text>
+      <text x="64" y="64" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="600" font-size="28" fill="#3E342B">${now}</text>
       <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#6B5F52">of ${len} days</text></svg>`;
   }
 
@@ -227,7 +227,7 @@
     const it = itemOf(k); if (!it) return;
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const x = cv.getContext('2d'), ink = '#3E342B', teal = '#3F6F68';
+    const x = cv.getContext('2d'), ink = '#006878', teal = '#3F6F68';
     const phase = it.phase || Cy.label(S.profile, todayIso()), head = HEADER_ART[phase] || 'follicular';
     x.fillStyle = '#F7F1E6'; x.fillRect(0, 0, W, H);
     const bg = await loadImg(`art/headers/${head}.webp`);
@@ -240,18 +240,18 @@
       x.fillStyle = '#6B5F52'; x.font = '40px Lora, Georgia, serif'; x.fillText(`${it.r.phase} · about ${it.r.cal} cal · ${it.r.mins} min`, W / 2, 1080);
     } else if (it.type === 's') {
       x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
-      x.fillStyle = teal; x.font = '500 30px Poppins, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 420);
+      x.fillStyle = teal; x.font = '500 30px Montserrat, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 420);
       x.fillStyle = ink; x.font = '500 160px Montserrat, sans-serif'; x.fillText(fmt(it.score), W / 2, 700);
-      x.fillStyle = '#6B5F52'; x.font = 'italic 46px "Cormorant Garamond", Georgia, serif'; x.fillText('points, at my own pace', W / 2, 800);
+      x.fillStyle = '#6B5F52'; x.font = 'italic 40px Lora, Georgia, serif'; x.fillText('points, at my own pace', W / 2, 800);
     } else {
       x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
-      x.fillStyle = teal; x.font = '600 34px Poppins, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 400);
-      x.fillStyle = ink; x.font = 'italic 500 68px "Cormorant Garamond", Georgia, serif';
+      x.fillStyle = teal; x.font = '600 34px Montserrat, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 400);
+      x.fillStyle = ink; x.font = 'italic 56px Lora, Georgia, serif';
       const lines = wrap(x, it.title, 760), top = 680 - (lines.length - 1) * 42;
       lines.forEach((l, i) => x.fillText(l, W / 2, top + i * 84));
     }
     const mk = await loadImg('art/logo-mark.webp'); if (mk) x.drawImage(mk, W / 2 - 63, 1116, 126, 70);
-    x.fillStyle = teal; x.font = '500 30px Poppins, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '8px'; x.fillText('NADI VIDA FLOW', W / 2, 1220); if ('letterSpacing' in x) x.letterSpacing = '0px';
+    x.fillStyle = teal; x.font = '500 30px Montserrat, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '8px'; x.fillText('NADI VIDA FLOW', W / 2, 1220); if ('letterSpacing' in x) x.letterSpacing = '0px';
     x.fillStyle = '#6B5F52'; x.font = 'italic 32px Lora, Georgia, serif'; x.fillText('Whole food. Whole cycle. Whole self.', W / 2, 1272);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     const file = new File([blob], `nadi-vida-${k.replace(':', '-')}.png`, { type: 'image/png' });
@@ -482,7 +482,7 @@
   let stk = null, stkRaf = 0, stkLast = 0, stkAcc = 0, stkPaused = false, stkFlash = null;
   function stackArt() {
     const pts = [[0, 2, 0], [1, 2, 0], [2, 2, 1], [3, 2, 1], [0, 1, 2], [1, 1, 2], [3, 1, 3], [1, 0, 2], [3, 0, 3], [2, 1, 3]];
-    return `<svg viewBox="0 0 76 76" width="76" height="76"><rect width="76" height="76" fill="#EFE4D2"/>${pts.map(([x, y, c]) => `<rect x="${10 + x * 14}" y="${24 + y * 14}" width="13" height="13" rx="3" fill="${STACK_COL[c]}"/>`).join('')}</svg>`;
+    return `<svg viewBox="0 0 76 76" width="76" height="76"><rect width="76" height="76" fill="#EFE4D2"/>${pts.map(([x, y, c]) => `<rect x="${10 + x * 14}" y="${24 + y * 14}" width="13" height="13" rx="2" fill="${STACK_COL[c]}"/>`).join('')}</svg>`;
   }
   function stackScreen() {
     const sc0 = scst();
@@ -966,7 +966,7 @@
       <button class="back" data-go="settings">‹ You</button>
       <h1>Go deeper into your pattern</h1>
       <div class="toggle" role="group" aria-label="Billing"><button data-bill="year" aria-pressed="${y}">Yearly</button><button data-bill="month" aria-pressed="${!y}">Monthly</button></div>
-      ${C.tiers.map(t => `<section class="card tier ${t.main ? 'main' : ''}"><div class="row"><h2>${esc(t.name)}</h2><span style="font-family:Poppins,sans-serif">${esc(y ? t.year : t.month)}</span></div><p>${esc(t.desc)}</p>${S.plan === t.id || (t.id === 'seed' && S.plan === 'seed') ? '<p class="label">Your plan</p>' : ''}</section>`).join('')}
+      ${C.tiers.map(t => `<section class="card tier ${t.main ? 'main' : ''}"><div class="row"><h2>${esc(t.name)}</h2><span style="font-family:Montserrat,sans-serif">${esc(y ? t.year : t.month)}</span></div><p>${esc(t.desc)}</p>${S.plan === t.id || (t.id === 'seed' && S.plan === 'seed') ? '<p class="label">Your plan</p>' : ''}</section>`).join('')}
       <section class="card"><h2>Founding member</h2><p>Flow at $39 a year, locked in for as long as you stay. Limited to the first 300 people from the Nadi Vida email list.</p></section>
       <div class="sticky-cta"><button class="accent" data-join>Join the founding list</button></div>
       <p class="label" style="text-align:center">7-day free trial when payments open. A reminder 2 days before any charge. Cancel in two taps.</p>
