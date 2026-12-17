@@ -384,6 +384,7 @@
   const WIN_LINES = {
     match3: ['Within the move target. Beautifully done.', 'Three stars, and not a move wasted.', 'Every goal gathered with moves to spare.', 'A tidy harvest. Your basket is full.', 'That chain of matches did the work for you.', 'Clean and unhurried. Three stars.', 'You read that board well.'],
     match: ['Cleared. Replay any time for more stars.', 'Harvest gathered. The third star will wait if you want it.', 'Done. Some boards just take a few more turns.', 'Cleared. A different first move can change the whole board.', 'That one asked for patience, and you had it.', 'Level cleared. Come back for more stars whenever you like.', 'Gathered. The board was not in a hurry, and neither were you.'],
+    out: ['The basket is not full yet. A new board is one tap away.', 'Close. A different first move can change the whole board.', 'That board was stubborn. The next one will fall differently.', 'Moves are spent for this round. Try again whenever you like.', 'Not this time. Nothing is lost, and the level is still yours to clear.'],
     pause: ['Nice place to pause. Your garden will be here later.', 'A good stopping point, if you want one.', 'Five more levels behind you. Rest is part of the rhythm.', 'Step away whenever you like. Nothing here fades.'],
     daily: ["Today's flow is complete. A golden flower is growing in your garden.", "Today's puzzle is done. Another golden flower for the garden.", "Every path connected. Today's golden flower is planted.", "Solved. Your garden has a new golden flower for today."],
     flow: ['Flow complete. Another golden flower for your garden.', 'Every tile connected. A golden flower is on its way.', 'Solved. That one had a nice turn to it.', 'All lit. One more golden flower in the garden.', 'Neatly done. The garden grows a little gold.']
@@ -542,7 +543,8 @@
 
   async function startLevel(L) {
     await preloadGems();
-    const lvl = MX.level(L), st = MX.create(lvl.key + '-' + (mstate().stars[L] ? Date.now() : 0), 7, lvl.types);
+    const m = mstate(); m.tries = m.tries || {}; const tryN = m.tries[L] = (m.tries[L] || 0) + 1;
+    const lvl = MX.level(L), st = MX.create(lvl.key + '-' + (m.stars[L] || tryN > 1 ? Date.now() : 0), 7, lvl.types);
     run = { lvl, st, used: 0, left: { ...lvl.goals }, done: false, sel: null, score: 0 };
     playView = 'match'; render(); screen.scrollTop = 0;
   }
@@ -550,8 +552,8 @@
     return Object.entries(run.left).map(([t, v]) => `<span class="goal ${v === 0 ? 'met' : ''}" data-goal="${t}"><i>${gemSvg({ t: Number(t) })}</i><b>${v === 0 ? '✓' : v}</b></span>`).join('');
   }
   function movesHtml() {
-    const r = run.lvl.moves - run.used;
-    return r >= 0 ? `<strong>${r}</strong><span>moves for 3 stars</span>` : `<strong>+${-r}</strong><span>extra moves, keep going</span>`;
+    const left = MX.limit(run.lvl) - run.used, r3 = run.lvl.moves - run.used;
+    return `<strong>${left}</strong><span>${left === 1 ? 'move' : 'moves'} left${r3 > 0 ? ` · 3★ in ${r3}` : ''}</span>`;
   }
   function matchScreen() {
     const col = PHASE_COLOR[Cy.label(S.profile, todayIso())];
@@ -563,7 +565,7 @@
       <p class="combo" id="combo" aria-live="polite"></p>
       <div id="mafter"></div>`;
     drawBoard(run.st.g, true);
-    if (run.done) $('#mafter').innerHTML = winHtml(run.result);
+    if (run.done) $('#mafter').innerHTML = run.result.out ? outHtml() : winHtml(run.result);
     bindBoard();
   }
   function drawBoard(grid, instant) {
@@ -623,6 +625,7 @@
     if (res.shuffled) { const cb = $('#combo'); cb.textContent = 'Fresh harvest, tiles reshuffled'; cb.classList.remove('show'); void cb.offsetWidth; cb.classList.add('show'); await wait(300); }
     $('#moves').innerHTML = movesHtml();
     if (Object.values(run.left).every(v => v === 0)) win();
+    else if (run.used >= MX.limit(run.lvl)) outOfMoves();
     busy = false;
   }
   function win() {
@@ -638,6 +641,20 @@
     burst($('#mboard'), PHASE_COLOR[Cy.label(S.profile, todayIso())]);
     $('#mafter').innerHTML = winHtml(run.result);
     $('#mafter').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }
+  // The level ends when the moves run out. No lives, no waiting: try again any time.
+  function outOfMoves() {
+    run.done = true; run.result = { out: true, msg: line('out') }; persist();
+    $('#mafter').innerHTML = outHtml();
+    $('#mafter').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }
+  function outHtml() {
+    const goal = Object.values(run.lvl.goals).reduce((a, b) => a + b, 0), got = goal - Object.values(run.left).reduce((a, b) => a + b, 0);
+    return `<section class="reveal"><div class="rcard big flip"><span class="label">Level ${run.lvl.L} · out of moves</span>
+      <div class="bigscore"><strong>${got} of ${goal}</strong><span>gathered · ${fmt(run.score)} points</span></div>
+      <p>${esc(run.result.msg)}</p></div></section>
+      <button class="primary" data-level="${run.lvl.L}">Try again</button>
+      <button class="ghost" data-view="path">Back to the path</button>`;
   }
   function winHtml(r) {
     const L = run.lvl.L, next = L + 1, nextLocked = next > FREE_LEVELS && !paid();

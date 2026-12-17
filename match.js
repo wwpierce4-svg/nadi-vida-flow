@@ -200,7 +200,9 @@ window.NVMatch = (() => {
   // the bot's 75th-percentile moves plus a little slack.
   const MOVES = [15,19,19,19,21,23,23,28,23,23,24,24,24,25,28,26,27,28,27,29,30,32,30,34,30,33,34,36,36,36,33,35,37,34,36,41,37,40,41,40,43,44,44,44,45,46,39,45,41,42,43,45,43,41,48,46,43,44,45,45];
 
-  function stars(lvl, used) { return used <= lvl.moves ? 3 : used <= lvl.moves + 6 ? 2 : 1; }
+  // Every level ends: the move limit is the 3-star target plus a little room.
+  const limit = lvl => lvl.moves + Math.max(6, Math.round(lvl.moves * 0.4));
+  function stars(lvl, used) { return used <= lvl.moves ? 3 : used <= lvl.moves + Math.ceil((limit(lvl) - lvl.moves) / 2) ? 2 : 1; }
 
-  return { create, swap, runs, hasMove, adjacent, level, stars, hash, rng };
+  return { create, swap, runs, hasMove, adjacent, level, stars, limit, hash, rng };
 })();
