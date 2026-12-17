@@ -196,3 +196,41 @@ p.big{font-size:19px;line-height:1.4;margin:6px 0 12px}
 .felt.on{background:var(--sage);color:#fff;border-color:var(--sage)}
 label.switch{display:flex;flex-direction:row;gap:10px;align-items:center;font-weight:600;text-align:left}.switch input{width:22px;height:22px;min-height:0;accent-color:var(--sage)}
 @media (prefers-reduced-motion:no-preference){.answer i{transition:width .7s cubic-bezier(.3,.7,.4,1)}}
+
+/* ---------- UX polish pass ---------- */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+nav{padding-inline:max(6px,calc((100% - 560px) / 2))}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 4px;font-size:11px;min-height:52px}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page] svg{stroke-width:2.1}
+label.choice{flex-direction:row;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+input[type=radio],input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--sage)}
+.filebtn{flex-direction:row;justify-content:center;align-items:center;min-height:44px;border-radius:999px;font:500 15px Poppins,sans-serif;cursor:pointer}
+.filebtn:focus-within{outline:2px solid var(--terra);outline-offset:2px}
+.recipe .go{font:500 13px Poppins,sans-serif;color:var(--sage);white-space:nowrap}
+.sticky-cta{position:sticky;bottom:0;padding:8px 0;background:linear-gradient(transparent,var(--bg) 35%);z-index:2}
+.sticky-cta button{width:100%}
+.notes:not(.open) .kind:nth-child(n+5){display:none}
+.sky svg{position:relative;z-index:1}
+.garden svg{display:block;height:116px;width:100%}
+@media (min-width:600px){
+  main.today .sky{margin:16px 0 0;border-radius:32px}
+}
+/* dark mode: components that used fixed light colours */
+@media (prefers-color-scheme:dark){
+  .tile,.answer,.gc-art.flowart{background:var(--sand)}
+  .board,.gamecard,.kind,.goal,.moves,.lvl,.tile.on{background:var(--card);color:var(--ink)}
+  .lvl.locked{background:var(--sand);color:var(--quiet)}
+  .gc-text span,.moves span,.got cite{color:var(--quiet)}
+  .path{background:linear-gradient(var(--bg),#1F2A22)}
+  .mboard{background:linear-gradient(160deg,#2F2A22,#26211B)}
+  .got{background:linear-gradient(160deg,#2E2733,#26211B);color:var(--ink)}
+  .answer i{background:#24393B}.answer.picked i{background:#2F4B4E}
+  .goal.met{background:#22332A;border-color:#355040}
+  .back,.recipe .go{color:#8FC1C5}
+  .ghost{color:#8FC1C5}
+}
+@media (prefers-color-scheme:dark){
+  nav button[aria-current=page],.moves strong,.answer b{color:#8FC1C5}
+  .lvl{border-color:#5E9EA0}.lvl.current{background:#2F5D62;color:#fff}
+}

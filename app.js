@@ -32,7 +32,7 @@
         : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${past ? 3.6 : 3}" fill="${ink}" fill-opacity="${past ? 0.75 : 0.22}"/>`;
     }).join('');
     return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Day ${now} of ${len}">${dots}
-      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="${ink}">${now}</text>
+      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="#2A1F14">${now}</text>
       <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#5C5246">of ${len} days</text></svg>`;
   }
 
@@ -63,7 +63,7 @@
       return `<g class="moonf"><path d="M${x} ${y + 12}V${y}" stroke="#5E7B55" stroke-width="2"/>${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="${x}" cy="${y - 6}" rx="4" ry="6.5" fill="#E9B949" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="3" fill="#FFF7E2"/></g>`;
     }).join('');
     const seed = n ? '' : `<ellipse cx="170" cy="122" rx="7" ry="5" fill="#8C6E4A"/><path d="M170 118q-2-10 6-14" stroke="#5E7B55" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-    return `<svg viewBox="0 0 ${W} 150" width="100%" role="img" aria-label="Rhythm Garden with ${n} plants">
+    return `<svg viewBox="0 0 ${W} 150" width="100%" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Rhythm Garden with ${n} plants">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8D2"/><stop offset="1" stop-color="#E7EDDD"/></linearGradient></defs>
       <rect width="${W}" height="150" rx="18" fill="url(#sky)"/>
       <circle cx="292" cy="34" r="16" fill="#F1CB7E" fill-opacity=".75"/>
@@ -111,7 +111,7 @@
         : '<div class="rcard back" aria-label="Not found yet"></div>').join('')}</div>`);
   }
   function bars(rows) {
-    return rows.map(r => `<div class="row"><span style="width:92px;font-size:14px">${esc(r.name)}</span><div class="bar"><i data-w="${r.val ? r.val / 5 * 100 : 0}" style="width:0;background:${PHASE_COLOR[r.name]}"></i></div><span style="width:30px;text-align:right;font-size:13px">${r.val ? r.val.toFixed(1) : '–'}</span></div>`).join('');
+    return rows.map(r => `<div class="row"><span style="width:92px;font-size:14px">${esc(r.name)}</span><div class="bar"><i data-w="${r.val ? r.val / 5 * 100 : 0}" style="width:0;background:${PHASE_COLOR[r.name]}"></i></div><span style="width:30px;text-align:right;font-size:13px">${r.val ? r.val.toFixed(1) : ''}</span></div>`).join('');
   }
   function averages(metric, dates) {
     return Cy.buckets(S.profile).map(name => {
@@ -141,12 +141,12 @@
         <label>What should we call you? (optional)<input id="ob-name" value="${esc(p.name)}" autocomplete="given-name"></label>
         <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">
           <legend class="label" style="margin-bottom:6px">How do you want to follow your rhythm?</legend>
-          <label style="flex-direction:row;align-items:center"><input type="radio" name="mode" value="cycle" ${p.mode === 'cycle' ? 'checked' : ''}> By my menstrual cycle</label>
-          <label style="flex-direction:row;align-items:center"><input type="radio" name="mode" value="rhythm" ${p.mode === 'rhythm' ? 'checked' : ''}> Rhythm mode, a 28-day loop (no period needed)</label>
+          <label class="choice"><input type="radio" name="mode" value="cycle" ${p.mode === 'cycle' ? 'checked' : ''}> By my menstrual cycle</label>
+          <label class="choice"><input type="radio" name="mode" value="rhythm" ${p.mode === 'rhythm' ? 'checked' : ''}> Rhythm mode, a 28-day loop (no period needed)</label>
         </fieldset>
         <label><span id="ob-start-label">First day of your last period</span><input id="ob-start" type="date" value="${esc(p.start)}" max="${todayIso()}" required></label>
         <label>Usual cycle length in days<input id="ob-len" type="number" min="20" max="45" value="${esc(p.length)}" required></label>
-        <label style="flex-direction:row;align-items:flex-start"><input id="ob-age" type="checkbox" required ${S.profile ? 'checked' : ''} style="min-height:auto;margin-top:5px"> I am 18 or older</label>
+        <label class="choice"><input id="ob-age" type="checkbox" required ${S.profile ? 'checked' : ''}> I am 18 or older</label>
         <p class="note">Your check-ins stay on this phone. We never see your cycle, moods or notes.</p>
         <button class="primary" type="submit">${S.profile ? 'Save changes' : 'Start my rhythm'}</button>
       </form>`;
@@ -185,16 +185,16 @@
         </div>
         ${cycleRing(p, d)}
       </header>
-      <section class="card garden">
-        ${gardenScene()}
-        <div class="row"><h2>Rhythm Garden</h2><span class="quiet">${count} ${count === 1 ? 'plant' : 'plants'}${S.seeds ? ` · ${S.seeds} golden` : ''}</span></div>
-        <p class="quiet">${resting ? 'Your garden rested while you were away. Nothing wilted.' : count ? `Each check-in grows a plant in today's colour.${next ? ` ${next.at - count} more until "${esc(next.title)}".` : ''}` : 'Your first check-in plants the first seed.'}</p>
-      </section>
       <section class="card" aria-labelledby="ci">
         <div class="row"><h2 id="ci">60-second check-in</h2><span class="quiet">optional</span></div>
         ${METRICS.map(m => `<div class="row"><span class="metric">${m}</span><div class="dots" role="group" aria-label="${m}">${[1, 2, 3, 4, 5].map(v => `<button class="dot" data-m="${m}" data-v="${v}" aria-pressed="${ck[m] === v}" aria-label="${m} ${v} of 5" style="--ph:${PHASE_COLOR[lab]}">${v}</button>`).join('')}</div></div>`).join('')}
         <label>One line about today<textarea id="ci-note" maxlength="280" placeholder="Slept badly, but the walk helped.">${esc(ck.note || '')}</textarea></label>
         ${flash ? `<p class="note" role="status">${esc(flash)}</p>` : ''}
+      </section>
+      <section class="card garden">
+        ${gardenScene()}
+        <div class="row"><h2>Rhythm Garden</h2><span class="quiet">${count} ${count === 1 ? 'plant' : 'plants'}${S.seeds ? ` · ${S.seeds} golden` : ''}</span></div>
+        <p class="quiet">${resting ? 'Your garden rested while you were away. Nothing wilted.' : count ? `Each check-in grows a plant in today's colour.${next ? ` ${next.at - count} more until "${esc(next.title)}".` : ''}` : 'Your first check-in plants the first seed.'}</p>
       </section>
       ${reveal ? `<section class="reveal"><div class="rcard big flip"><span class="label">New Rhythm Card · ${esc(reveal.kind)}</span><p>${esc(reveal.text)}</p></div></section>` : ''}
       <button class="deckbtn" data-deck><span class="minis">${[0, 1, 2].map(i => `<i style="background:${['#A94C47', '#A8BFA3', '#D8C3A5'][i]}"></i>`).join('')}</span><span><b>Your Rhythm Cards</b><br><span class="quiet">${have} of ${C.deck.length} collected</span></span></button>
@@ -320,7 +320,7 @@
     return `<svg viewBox="0 0 40 40" aria-hidden="true">${body}${mark}</svg>`;
   }
   const mstate = () => (S.match = S.match || { unlocked: 1, stars: {}, cleared: {} });
-  let playView = 'hub', run = null, busy = false;
+  let playView = 'hub', run = null, busy = false, notesOpen = false;
 
   function play() {
     if (playView === 'flow') return flowPuzzle();
@@ -503,7 +503,8 @@
       <section class="card">
         <div class="row"><h2>Send a kind note</h2><span class="quiet">${Math.max(0, TC.dailyNotes - sentToday)} left today</span></div>
         <p class="quiet">Pick a note and it goes to another member, anonymously. Notes are pre-written, so every one that arrives is kind.</p>
-        <div class="notes">${TC.notes.map((n, k) => `<button class="kind" data-note="${k}" ${sentToday >= TC.dailyNotes ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>
+        <div class="notes ${notesOpen ? 'open' : ''}">${TC.notes.map((n, k) => `<button class="kind" data-note="${k}" ${sentToday >= TC.dailyNotes ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>
+        ${notesOpen ? '' : `<button class="ghost" data-more-notes>More notes (${TC.notes.length - 4})</button>`}
       </section>
       <section class="card">
         <div class="row"><h2>Notes for you</h2><span class="quiet">${T.inbox.length}</span></div>
@@ -553,7 +554,7 @@
     screen.innerHTML = `
       <h1>Your Cycle Map</h1>
       <p>${dates.length ? `You're in ${p.mode === 'rhythm' ? 'loop' : 'cycle'} ${cyc}. Your map gets clearer with each one.` : 'Your map fills in as you check in. After one full cycle you will see your first pattern.'}</p>
-      <section class="card"><h2>Energy</h2>${bars(averages('Energy', dates))}<p class="label">Average of your check-ins, 1 to 5, kept on this phone.</p></section>
+      <section class="card"><h2>Energy</h2>${dates.length ? '' : '<p class="quiet">No check-ins yet. Your first one starts this map.</p><button class="ghost" data-go="today">Check in today</button>'}${bars(averages('Energy', dates))}<p class="label">Average of your check-ins, 1 to 5, kept on this phone.</p></section>
       ${paid() ? ['Focus', 'Capacity', 'Mood'].map(m => `<section class="card"><h2>${m}</h2>${bars(averages(m, dates))}</section>`).join('') : lockedBlock('Focus, capacity and mood layers')}
       ${paid() ? `<section class="card"><h2>Pattern Letter</h2>${letter}</section>` : `<section class="card"><h2>Pattern Letter</h2><p>Every Sunday, Flow sums up your week in plain words and suggests one small experiment.</p><button class="ghost" data-go="plans">See Flow</button></section>`}`;
   }
@@ -564,7 +565,7 @@
       <h1>Recipe Pantry</h1>
       <p>You've made ${made.size} of ${C.recipes.length} starter recipes.${made.size ? ' Each one you make fills a jar on your shelf.' : ' Tap one to start.'}</p>
       ${made.size >= 3 ? `<p class="note">Badge earned: Three recipes in. ${luteal >= 2 ? 'And a Luteal comfort cook.' : ''}</p>` : ''}
-      ${C.recipes.map(r => `<button class="recipe" data-recipe="${r.id}">${bowl(r.phase)}<span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · about ${r.cal} cal</span></span><span class="label">${made.has(r.id) ? 'Made' : 'Try'}</span></button>`).join('')}
+      ${C.recipes.map(r => `<button class="recipe" data-recipe="${r.id}">${bowl(r.phase)}<span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · about ${r.cal} cal</span></span><span class="go">${made.has(r.id) ? 'Made ✓' : 'View'} ›</span></button>`).join('')}
       <h2 style="margin-top:8px">${paid() ? 'Coming to the full library' : 'In the full library'}</h2>
       ${C.lockedRecipes.map(r => `<button class="recipe" data-go="${paid() ? '' : 'plans'}" ${paid() ? 'disabled' : ''}><span style="opacity:.45;display:flex">${bowl(r.phase)}</span><span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)}</span></span><span class="label">${paid() ? 'Soon' : 'Flow'}</span></button>`).join('')}
       <p class="label">Calories are approximate. Recipes are general meal inspiration, not treatment.</p>`;
@@ -585,11 +586,12 @@
   function plans() {
     const y = S.yearly;
     screen.innerHTML = `
+      <button class="back" data-go="settings">‹ You</button>
       <h1>Go deeper into your pattern</h1>
       <div class="toggle" role="group" aria-label="Billing"><button data-bill="year" aria-pressed="${y}">Yearly</button><button data-bill="month" aria-pressed="${!y}">Monthly</button></div>
       ${C.tiers.map(t => `<section class="card tier ${t.main ? 'main' : ''}"><div class="row"><h2>${esc(t.name)}</h2><span style="font-family:Poppins,sans-serif">${esc(y ? t.year : t.month)}</span></div><p>${esc(t.desc)}</p>${S.plan === t.id || (t.id === 'seed' && S.plan === 'seed') ? '<p class="label">Your plan</p>' : ''}</section>`).join('')}
       <section class="card"><h2>Founding member</h2><p>Flow at $39 a year, locked in for as long as you stay. Limited to the first 300 people from the Nadi Vida email list.</p></section>
-      <button class="accent" data-join>Join the founding list</button>
+      <div class="sticky-cta"><button class="accent" data-join>Join the founding list</button></div>
       <p class="label" style="text-align:center">7-day free trial when payments open. A reminder 2 days before any charge. Cancel in two taps.</p>
       <section class="card"><h2>Pilot testing</h2><p class="quiet">Payments are not switched on yet. Testers can preview Flow features on this device.</p>
         <button class="ghost" data-preview>${paid() ? 'Stop previewing Flow' : 'Preview Flow on this device'}</button></section>`;
@@ -603,7 +605,7 @@
       <section class="card"><h2>Your rhythm</h2><p>${p.mode === 'rhythm' ? 'Rhythm mode, a 28-day loop' : `Cycle mode, about ${p.length} days`}, started ${esc(Cy.parse(p.start).toLocaleDateString())}.</p><button class="ghost" data-edit>Edit</button></section>
       <section class="card"><h2>Your data stays here</h2><p>Check-ins, notes and cycle dates are stored only on this device. Export a copy to move phones or keep a backup.</p>
         <button class="ghost" data-export>Export my data</button>
-        <label>Import a backup<input type="file" id="import" accept="application/json,.json"></label>
+        <label class="ghost filebtn">Import a backup<input type="file" id="import" accept="application/json,.json" class="sr-only"></label>
         <button class="ghost" data-wipe style="color:var(--terra)">Delete everything</button></section>
       <section class="card">${supportHtml()}</section>
       <p class="label">Nadi Vida Flow pilot · Content is general wellness education, not medical advice.</p>`;
@@ -627,7 +629,8 @@
   function render() {
     if (!S.profile) return onboarding();
     tabs.hidden = false;
-    tabs.querySelectorAll('button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    const navTab = tab === 'plans' ? 'settings' : tab;
+    tabs.querySelectorAll('button').forEach(b => b.dataset.tab === navTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
     screen.className = tab;
     SCREENS[tab]();
     const grow = () => screen.querySelectorAll('.bar i[data-w]').forEach((el, i) => { el.style.transitionDelay = calm() ? '0s' : i * 60 + 'ms'; el.style.width = el.dataset.w + '%'; });
@@ -666,6 +669,7 @@
       openSheet(`<h2>Note sent</h2><p class="big">${esc(C.together.notes[Number(t.dataset.note)])}</p><p class="quiet">It will reach another member anonymously${tstate().sharePhase ? ', with your phase name' : ''}. In preview mode it stays on this phone.</p>`);
       render();
     }
+    else if (t.hasAttribute('data-more-notes')) { notesOpen = true; render(); }
     else if (t.hasAttribute('data-felt')) { const T = tstate(), d = todayIso(); T.felt[d] = !T.felt[d]; if (T.felt[d]) burst(t, PHASE_COLOR[Cy.label(S.profile, d)]); persist(); render(); }
     else if (t.dataset.tile) turnTile(Number(t.dataset.tile), t);
     else if (t.hasAttribute('data-practice')) { newGame('practice'); render(); }
