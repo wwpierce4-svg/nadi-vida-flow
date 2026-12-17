@@ -123,6 +123,34 @@ window.NV_CONTENT = {
     { id: 'c23', kind: 'Inspire', text: 'Make something small today and let it be enough.' },
     { id: 'c24', kind: 'Real', text: 'Hustle is not a hormone.' }
   ],
+  // Together: everything is preset, so nothing typed is ever shared.
+  together: {
+    questions: [
+      { id: 'q01', text: 'What helped most this week?', answers: ['Rest', 'Good food', 'Moving my body', 'Saying no'] },
+      { id: 'q02', text: 'How full is your cup today?', answers: ['Nearly empty', 'Half', 'Mostly full', 'Overflowing'] },
+      { id: 'q03', text: 'What are you craving more of?', answers: ['Quiet', 'Company', 'Sleep', 'Something new'] },
+      { id: 'q04', text: 'Where did your energy go this week?', answers: ['Work', 'People I love', 'My home', 'Myself'] },
+      { id: 'q05', text: 'What would make tomorrow easier?', answers: ['An early night', 'One less task', 'A real meal', 'Fresh air'] },
+      { id: 'q06', text: 'How are you speaking to yourself lately?', answers: ['Harshly', 'Neutral', 'Kindly', 'Still learning'] },
+      { id: 'q07', text: 'Which part of your rhythm surprised you?', answers: ['My energy', 'My mood', 'My focus', 'My appetite'] },
+      { id: 'q08', text: 'What did you let go of this week?', answers: ['A plan', 'A worry', 'A should', 'Nothing yet'] }
+    ],
+    notes: [
+      "You're not behind. You're in rhythm.",
+      'Rest counts. It always did.',
+      'Your pace is allowed.',
+      'Someone out there is having the same kind of day. You are not alone in it.',
+      'Low energy is information, not failure.',
+      'You showed up today. That is enough.',
+      'Be as gentle with yourself as you would be with a friend.',
+      'Some weeks you plant. Some weeks you harvest.',
+      'Your body is not a problem to solve.',
+      'You can begin again at any hour.',
+      'A small step still moves you.',
+      'Thinking of you, whoever you are.'
+    ],
+    dailyNotes: 3
+  },
   milestones: [
     { at: 3, title: 'First sprouts', text: 'Three check-ins. Your garden has started.' },
     { at: 7, title: 'First bloom', text: 'Seven check-ins. Your first flower has opened.' },

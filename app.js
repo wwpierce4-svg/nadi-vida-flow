@@ -483,6 +483,57 @@
     $('#mboard').querySelectorAll('.gem').forEach(el => el.classList.toggle('sel', Number(el.dataset.i) === run.sel));
   }
 
+
+  // ---------- Together: gentle, anonymous sharing ----------
+  const SOC = window.NVSocial;
+  const tstate = () => (S.together = S.together || { answers: {}, sharePhase: false, sent: {}, felt: {}, inbox: [] });
+  function together() {
+    const T = tstate(), d = todayIso(), wk = SOC.weekKey(d), TC = C.together;
+    const qi = Math.floor(Cy.daysBetween('2026-01-05', wk) / 7), q = TC.questions[((qi % TC.questions.length) + TC.questions.length) % TC.questions.length];
+    const mine = T.answers[wk + q.id], sentToday = T.sent[d] || 0, lab = Cy.label(S.profile, d);
+    const card = C.deck[Math.abs(Cy.daysBetween('2026-01-01', d)) % C.deck.length];
+    screen.innerHTML = `
+      <div><p class="label">Together</p><h1>You're not the only one</h1></div>
+      <p class="note">Preview mode: the community opens with the pilot. Numbers below are samples, not real members.</p>
+      <section class="card">
+        <p class="label">This week's circle question</p><h2>${esc(q.text)}</h2>
+        <div class="answers" id="answers">${q.answers.map((a, k) => `<button class="answer ${mine === k ? 'picked' : ''}" data-answer="${k}" data-q="${q.id}" ${mine != null ? 'disabled' : ''}><span>${esc(a)}</span><i style="width:0%"></i><b></b></button>`).join('')}</div>
+        <p class="quiet" id="ans-note">${mine != null ? 'Thanks for adding your answer. Here is how the circle answered.' : 'Tap one to add your answer and see how others answered.'}</p>
+      </section>
+      <section class="card">
+        <div class="row"><h2>Send a kind note</h2><span class="quiet">${Math.max(0, TC.dailyNotes - sentToday)} left today</span></div>
+        <p class="quiet">Pick a note and it goes to another member, anonymously. Notes are pre-written, so every one that arrives is kind.</p>
+        <div class="notes">${TC.notes.map((n, k) => `<button class="kind" data-note="${k}" ${sentToday >= TC.dailyNotes ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>
+      </section>
+      <section class="card">
+        <div class="row"><h2>Notes for you</h2><span class="quiet">${T.inbox.length}</span></div>
+        ${T.inbox.length ? T.inbox.slice(-5).reverse().map(x => `<blockquote class="got">${esc(TC.notes[x.note])}<cite>${x.sample ? 'Sample note' : 'From a member'}${x.phase ? ` in her ${esc(x.phase)} phase` : ''}</cite></blockquote>`).join('') : '<p class="quiet">Send a note and one will find its way back to you.</p>'}
+      </section>
+      <section class="card">
+        <p class="label">Today's Rhythm Card</p><p class="big">${esc(card.text)}</p>
+        <button class="ghost felt ${T.felt[d] ? 'on' : ''}" data-felt ${T.felt[d] ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${T.felt[d] ? 'You felt this' : 'I felt this'} <span id="felt-n"></span></button>
+      </section>
+      <section class="card">
+        <label class="switch"><input type="checkbox" id="share-phase" ${T.sharePhase ? 'checked' : ''}> Show my phase name with what I share</label>
+        <p class="quiet">Off by default. Only the name of the phase (${esc(lab)}) is shared, never dates, cycle days, check-ins or notes. Nothing you type ever leaves this phone.</p>
+        <button class="ghost" data-support>When to seek support</button>
+      </section>`;
+    $('#share-phase').addEventListener('change', e => { T.sharePhase = e.target.checked; persist(); });
+    SOC.api.felt(d).then(n => { const el = $('#felt-n'); if (el) el.textContent = `· ${n + (T.felt[d] ? 1 : 0)}`; });
+    if (mine != null) showWeek(q, mine);
+  }
+  async function showWeek(q, mine) {
+    const counts = await SOC.api.week(SOC.weekKey(todayIso()) + q.id, q.answers);
+    counts[mine] += 1;
+    const total = counts.reduce((a, b) => a + b, 0);
+    const box = $('#answers'); if (!box) return;
+    box.querySelectorAll('.answer').forEach((b, k) => {
+      const pct = Math.round((counts[k] / total) * 100);
+      b.querySelector('b').textContent = pct + '%';
+      requestAnimationFrame(() => { b.querySelector('i').style.width = pct + '%'; });
+    });
+  }
+
   function map() {
     const p = S.profile, d = todayIso(), dates = Object.keys(S.checkins).filter(k => METRICS.some(m => S.checkins[k][m]));
     const cyc = Math.max(1, Cy.cycleNumber(p, d));
@@ -572,7 +623,7 @@
   }
 
   // ---------- routing ----------
-  const SCREENS = { today, play, map, pantry, plans, settings };
+  const SCREENS = { today, play, together, map, pantry, plans, settings };
   function render() {
     if (!S.profile) return onboarding();
     tabs.hidden = false;
@@ -600,6 +651,22 @@
     else if (t.hasAttribute('data-deck')) deckSheet();
     else if (t.dataset.view) { playView = t.dataset.view; if (t.dataset.view !== 'match') run = run && run.done ? null : run; render(); screen.scrollTop = 0; }
     else if (t.dataset.level) { const L = Number(t.dataset.level); if (L > FREE_LEVELS && !paid()) { go('plans'); return; } startLevel(L); }
+    else if (t.dataset.answer) {
+      const T = tstate(), wk = SOC.weekKey(todayIso()), k = Number(t.dataset.answer), q = C.together.questions.find(x => x.id === t.dataset.q);
+      T.answers[wk + q.id] = k; persist();
+      SOC.api.answer(q.id, k, T.sharePhase ? Cy.label(S.profile, todayIso()) : null);
+      burst(t, PHASE_COLOR[Cy.label(S.profile, todayIso())]); render();
+    }
+    else if (t.dataset.note) {
+      const T = tstate(), d = todayIso(); if ((T.sent[d] || 0) >= C.together.dailyNotes) return;
+      await SOC.api.sendNote(Number(t.dataset.note), T.sharePhase ? Cy.label(S.profile, d) : null);
+      T.sent[d] = (T.sent[d] || 0) + 1;
+      if (!T.inbox.some(x => x.day === d)) (await SOC.api.inbox(d, C.together.notes)).forEach(x => T.inbox.push({ ...x, day: d }));
+      persist(); burst(t, PHASE_COLOR[Cy.label(S.profile, d)]);
+      openSheet(`<h2>Note sent</h2><p class="big">${esc(C.together.notes[Number(t.dataset.note)])}</p><p class="quiet">It will reach another member anonymously${tstate().sharePhase ? ', with your phase name' : ''}. In preview mode it stays on this phone.</p>`);
+      render();
+    }
+    else if (t.hasAttribute('data-felt')) { const T = tstate(), d = todayIso(); T.felt[d] = !T.felt[d]; if (T.felt[d]) burst(t, PHASE_COLOR[Cy.label(S.profile, d)]); persist(); render(); }
     else if (t.dataset.tile) turnTile(Number(t.dataset.tile), t);
     else if (t.hasAttribute('data-practice')) { newGame('practice'); render(); }
     else if (t.dataset.size) {

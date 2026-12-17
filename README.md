@@ -47,3 +47,15 @@ Then open http://localhost:8000. The offline worker registers only over HTTPS.
 - Email sign-in link (only needed once payments exist).
 - Daily reminders (on iPhone these work only after "Add to Home Screen").
 - Full recipe library, collections and printable pages.
+
+## Together (social) and how to make it live
+
+`social.js` holds the sharing layer. Members share only preset choices: an answer
+index for the weekly question, a pre-written kind note, or "I felt this" on the
+daily card. Typed text, dates, cycle days and check-ins never leave the phone, and
+the phase name is shared only when the member turns it on.
+
+The pilot runs in preview mode with labelled sample numbers. To go live, replace
+`NVSocial.api` with an adapter that has the same five methods (`week`, `felt`,
+`answer`, `sendNote`, `inbox`) backed by a hosted service, plus rate limits
+(3 notes a day) on the server. Choosing and paying for that service is Will's call.

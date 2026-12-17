@@ -2,7 +2,7 @@
 // fallback). Nothing about cycles, moods or notes is ever sent to a server.
 window.NVStore = (() => {
   const DB = 'nadi-vida-flow', STORE = 'kv', KEY = 'state', VERSION = 1;
-  const blank = () => ({ v: VERSION, profile: null, checkins: {}, made: [], cards: [], puzzles: {}, seeds: 0, game: null, match: null, size: 5, plan: 'seed', yearly: true });
+  const blank = () => ({ v: VERSION, profile: null, checkins: {}, made: [], cards: [], puzzles: {}, seeds: 0, game: null, match: null, together: null, size: 5, plan: 'seed', yearly: true });
 
   function openDb() {
     return new Promise((resolve, reject) => {
