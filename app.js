@@ -37,6 +37,25 @@
       <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#6B5F52">of ${len} days</text></svg>`;
   }
 
+  // Where today sits in the loop: proportional phase segments with a "now" marker.
+  // Boundaries are calendar estimates for reflection, never predictions.
+  function timingStrip(p, d) {
+    const len = p.length || 28, now = Cy.cycleDay(p, d), start = Cy.addDays(d, 1 - now);
+    const segs = [];
+    for (let i = 0; i < len; i++) {
+      const lab = Cy.label(p, Cy.addDays(start, i));
+      if (segs.length && segs[segs.length - 1].lab === lab) segs[segs.length - 1].n++; else segs.push({ lab, n: 1, from: i + 1 });
+    }
+    const k = segs.findIndex(s => now >= s.from && now < s.from + s.n), cur = segs[k], nxt = segs[(k + 1) % segs.length];
+    const left = cur.from + cur.n - now, inDay = now - cur.from + 1;
+    const pct = ((now - 0.5) / len * 100).toFixed(2);
+    return `<section class="timing" aria-label="Where today sits in your ${p.mode === 'rhythm' ? 'loop' : 'cycle'}">
+      <div class="row"><p class="label">Your timing</p><span class="quiet">estimate</span></div>
+      <div class="tl" style="--at:${pct}%">${segs.map((s, i) => `<i class="${i === k ? 'on' : ''}" style="flex:${s.n};--c:${PHASE_COLOR[s.lab]};--i:${i}" title="${esc(s.lab)}"></i>`).join('')}<b class="now" aria-hidden="true"></b></div>
+      <div class="tl-text"><span><b>${esc(cur.lab)}</b> · day ${inDay} of about ${cur.n}</span><span class="quiet">${esc(nxt.lab)} in about ${left} ${left === 1 ? 'day' : 'days'}</span></div>
+    </section>`;
+  }
+
   // The Rhythm Garden: one plant per check-in day. Taller plants on higher-
   // energy days, flowers in the colour of that day's phase. Nothing ever wilts.
   function gardenScene() {
@@ -185,7 +204,7 @@
     const S2 = sv(), used = S2.cols.filter(c => S2.items.some(x => x.col === c));
     if (!S2.items.length) return `<section class="card"><h2>Your collections</h2><p class="quiet">Tap the save mark on a recipe, a Rhythm Card or a fact to keep it here. Make your own collections, like "Luteal comfort" or "Try next week".</p></section>`;
     return `<section class="card"><div class="row"><h2>Your collections</h2><span class="quiet">${S2.items.length} saved</span></div>
-      <div class="boards">${used.map(c => { const its = S2.items.filter(x => x.col === c); return `<button class="board-tile" data-col="${esc(c)}"><span class="mosaic">${[0, 1, 2].map(i => its[i] ? thumb(its[i].k) : '<i></i>').join('')}</span><b>${esc(c)}</b><span class="quiet">${its.length} ${its.length === 1 ? 'item' : 'items'}</span></button>`; }).join('')}</div></section>`;
+      <div class="boards" data-snap>${used.map(c => { const its = S2.items.filter(x => x.col === c); return `<button class="board-tile" data-col="${esc(c)}"><span class="mosaic">${[0, 1, 2].map(i => its[i] ? thumb(its[i].k) : '<i></i>').join('')}</span><b>${esc(c)}</b><span class="quiet">${its.length} ${its.length === 1 ? 'item' : 'items'}</span></button>`; }).join('')}</div>${used.length > 2 ? `<div class="snapdots" aria-hidden="true">${used.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`;
   }
   function colSheet(c) {
     const its = sv().items.filter(x => x.col === c).map(x => [x.k, itemOf(x.k)]).filter(x => x[1]);
@@ -297,6 +316,7 @@
         </div>
         ${cycleRing(p, d)}
       </header>
+      ${timingStrip(p, d)}
       <section class="card" aria-labelledby="ci">
         <div class="row"><h2 id="ci">60-second check-in</h2><span class="quiet">optional</span></div>
         ${METRICS.map(m => `<div class="row"><span class="metric">${m}</span><div class="dots" role="group" aria-label="${m}">${[1, 2, 3, 4, 5].map(v => `<button class="dot" data-m="${m}" data-v="${v}" aria-pressed="${ck[m] === v}" aria-label="${m} ${v} of 5" style="--ph:${PHASE_COLOR[lab]}">${v}</button>`).join('')}</div></div>`).join('')}
@@ -311,12 +331,22 @@
       ${reveal ? `<section class="reveal"><div class="rcard big flip"><span class="label">New Rhythm Card · ${esc(reveal.kind)}</span><p>${esc(reveal.text)}</p></div></section>` : ''}
       <button class="deckbtn" data-deck><span class="minis">${[0, 1, 2].map(i => `<i style="background:${['#A94C47', '#A8BFA3', '#D8C3A5'][i]}"></i>`).join('')}</span><span><b>Your Rhythm Cards</b><br><span class="quiet">${have} of ${C.deck.length} collected</span></span></button>
       <section class="card lenscard" style="--lens:${lens.color}">
-        <div class="row" style="justify-content:flex-start"><span class="pill lens" style="background:${lens.color}">${esc(prompt.lens)}</span><span class="quiet">Today's lens</span></div>
-        <h2>${esc(prompt.title)}</h2><p>${esc(prompt.body)}</p>
-        <button class="recipe inline" data-recipe="${recipe.id}">
-          ${dish(recipe, 60)}
-          <span><h3>${esc(recipe.name)}</h3><span class="quiet">${esc(recipe.phase)} · about ${recipe.cal} cal · ${recipe.mins} min</span></span>
-        </button>
+        <div class="faces">
+          <div class="face front">
+            <div class="row" style="justify-content:flex-start"><span class="pill lens" style="background:${lens.color}">${esc(prompt.lens)}</span><span class="quiet">Today's lens</span><button class="why" data-turn aria-expanded="false">Why this lens</button></div>
+            <h2>${esc(prompt.title)}</h2><p>${esc(prompt.body)}</p>
+            <button class="recipe inline" data-recipe="${recipe.id}">
+              ${dish(recipe, 60)}
+              <span><h3>${esc(recipe.name)}</h3><span class="quiet">${esc(recipe.phase)} · about ${recipe.cal} cal · ${recipe.mins} min</span></span>
+            </button>
+          </div>
+          <div class="face back" aria-hidden="true">
+            <p class="label">The ${esc(prompt.lens)} lens</p>
+            <h2>${esc(lens.blurb)}</h2>
+            <p>Nurture, Align, Design and Inspire are four ways to look at a day. Today's prompt comes from ${esc(prompt.lens)}. If another lens fits better, use that one. Your experience is the authority.</p>
+            <button class="why" data-turn tabindex="-1">Back to today's prompt</button>
+          </div>
+        </div>
       </section>
       <section class="fact"><div class="row"><p class="label">Fact card · evidence: ${esc(fact.evidence)}</p><span class="acts">${saveBtn('f:' + C.facts.indexOf(fact))}${shareBtn('f:' + C.facts.indexOf(fact))}</span></div><p>${esc(fact.text)}</p></section>
       <button class="ghost" data-support>When to seek support</button>`;
@@ -737,7 +767,8 @@
   function recipeSheet(id) {
     const r = C.recipes.find(x => x.id === id); if (!r) return;
     const made = S.made.includes(id);
-    openSheet(`<div class="row" style="justify-content:flex-start;gap:12px">${dish(r, 96)}<span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span><span class="acts" style="margin-left:auto">${saveBtn('r:' + r.id)}${shareBtn('r:' + r.id)}</span></div>
+    openSheet(`<figure class="hero"><img src="art/recipes/${r.id}.webp" alt="" decoding="async"></figure>
+      <div class="row" style="justify-content:flex-start;gap:12px"><span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span><span class="acts" style="margin-left:auto">${saveBtn('r:' + r.id)}${shareBtn('r:' + r.id)}</span></div>
       <h2>${esc(r.name)}</h2><p class="quiet">About ${r.cal} cal per serving · ${r.mins} min</p>
       <h3>You need</h3><ul class="clean">${r.ingredients.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
       <h3>Method</h3><ol style="margin:0;padding-left:20px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -799,15 +830,47 @@
     SCREENS[tab]();
     // Stagger the screen's sections in when the view changes (not on every re-render).
     const viewKey = tab + (tab === 'play' ? ':' + playView : '');
-    if (viewKey !== lastView && !calm()) [...screen.children].forEach((el, i) => { el.style.setProperty('--i', Math.min(i, 8)); el.classList.add('rise'); });
+    if (viewKey !== lastView && !calm()) {
+      [...screen.children].forEach((el, i) => { el.style.setProperty('--i', Math.min(i, 8)); el.classList.add('rise'); });
+      screen.classList.add('entering'); setTimeout(() => screen.classList.remove('entering'), 1400);
+    }
+    screen.querySelectorAll('[data-snap]').forEach(row => {
+      const dots = row.nextElementSibling?.classList.contains('snapdots') ? [...row.nextElementSibling.children] : [];
+      if (dots.length) row.addEventListener('scroll', () => {
+        const w = row.firstElementChild?.getBoundingClientRect().width || 1, k = Math.round(row.scrollLeft / (w + 12));
+        dots.forEach((d, i) => d.classList.toggle('on', i === Math.min(k, dots.length - 1)));
+      }, { passive: true });
+    });
+    const tl = screen.querySelector('.tl');
+    if (tl) calm() ? tl.classList.add('in') : requestAnimationFrame(() => requestAnimationFrame(() => tl.classList.add('in')));
     lastView = viewKey;
     const grow = () => screen.querySelectorAll('.bar i[data-w]').forEach((el, i) => { el.style.transitionDelay = calm() ? '0s' : i * 60 + 'ms'; el.style.width = el.dataset.w + '%'; });
     calm() ? grow() : requestAnimationFrame(() => requestAnimationFrame(grow));
   }
-  function go(t) { tab = SCREENS[t] ? t : 'today'; render(); screen.scrollTop = 0; screen.focus({ preventScroll: true }); }
+  const ORDER = ['today', 'play', 'together', 'map', 'pantry', 'settings', 'plans'];
+  function go(t) {
+    const next = SCREENS[t] ? t : 'today', from = ORDER.indexOf(tab), to = ORDER.indexOf(next);
+    const swap = () => { tab = next; render(); screen.scrollTop = 0; screen.focus({ preventScroll: true }); };
+    // A soft cross-fade between screens, drifting the way the tabs are laid out.
+    if (document.startViewTransition && !calm() && next !== tab) {
+      document.documentElement.dataset.dir = to < from ? 'back' : 'fwd';
+      document.startViewTransition(swap);
+    } else swap();
+  }
 
   tabs.addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
   document.addEventListener('click', async e => {
+    const turn = e.target.closest('[data-turn]');
+    if (turn) {
+      const card = turn.closest('.lenscard'), on = !card.classList.contains('turned');
+      card.classList.toggle('turned', on);
+      card.querySelector('.front').setAttribute('aria-hidden', on); card.querySelector('.back').setAttribute('aria-hidden', !on);
+      card.querySelectorAll('.front button').forEach(b => b.tabIndex = on ? -1 : 0);
+      card.querySelectorAll('.back button').forEach(b => b.tabIndex = on ? 0 : -1);
+      card.querySelector('.front [data-turn]').setAttribute('aria-expanded', on);
+      (on ? card.querySelector('.back [data-turn]') : card.querySelector('.front [data-turn]')).focus({ preventScroll: true });
+      return;
+    }
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.save) { saveSheet(t.dataset.save); return; }
     if (t.dataset.saveTo) { doSave(t.dataset.k, t.dataset.saveTo, t); return; }

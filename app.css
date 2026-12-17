@@ -426,3 +426,62 @@ nav svg{stroke-width:1.4}nav button[aria-current=page] svg{stroke-width:1.7}
 .scorefeed.sample{opacity:.8}
 .scorefeed:empty{display:none}
 #mafter,#after{display:flex;flex-direction:column;gap:10px}#mafter:empty,#after:empty{display:none}
+
+/* ---------- Timing, reveal and transitions (pattern study, Dec 2026) ---------- */
+:root{--ease-slow:cubic-bezier(.16,1,.3,1)}
+.timing{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 1px var(--hair);padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.timing .row{margin:0}.timing .label{margin:0}
+.tl{position:relative;display:flex;gap:3px;height:8px}
+.tl i{display:block;height:100%;border-radius:999px;background:var(--c);opacity:.28;transform-origin:left center}
+.tl i.on{opacity:1}
+.tl .now{position:absolute;top:50%;left:var(--at);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--card);box-shadow:0 0 0 2px var(--ink),0 2px 6px rgba(62,52,43,.18)}
+.tl-text{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.tl-text b{font-weight:600}
+@media (prefers-reduced-motion:no-preference){
+  .tl i{transform:scaleX(0);transition:transform .9s var(--ease-slow);transition-delay:calc(var(--i) * 90ms)}
+  .tl .now{left:0;opacity:0;transition:left 1.2s var(--ease-slow) .25s,opacity .4s ease .25s}
+  .tl.in i{transform:none}
+  .tl.in .now{left:var(--at);opacity:1}
+}
+
+/* Lens card: the prompt slides aside to show why this lens */
+.lenscard{overflow:hidden}
+.faces{display:grid;grid-template-columns:100% 100%;transition:translate .7s var(--ease-slow)}
+.face{min-width:0;display:flex;flex-direction:column;gap:10px;transition:opacity .5s var(--ease-slow)}
+.face.back{padding-left:18px}
+.lenscard.turned .faces{translate:-100% 0}
+.lenscard.turned .face.front,.lenscard:not(.turned) .face.back{opacity:0;visibility:hidden;transition:opacity .5s var(--ease-slow),visibility 0s .7s}
+.why{margin-left:auto;background:transparent;color:var(--sage);min-height:40px;padding:0 4px;font:500 11px Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid currentColor;border-radius:0}
+.face.back .why{margin:4px 0 0;align-self:flex-start}
+@media (prefers-reduced-motion:reduce){.faces,.face{transition:none}}
+
+/* Recipe sheet hero photo settles into place */
+.hero{flex:none;padding:0!important;margin:-6px -6px 6px;border-radius:var(--r);overflow:hidden;aspect-ratio:16/10;background:var(--sand)}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+@media (prefers-reduced-motion:no-preference){
+  dialog[open] .hero img{animation:settle 1.1s var(--ease-slow) both}
+  @keyframes settle{from{scale:1.08;opacity:.2}to{scale:1;opacity:1}}
+}
+
+/* Headings rise out of a soft mask when a screen opens */
+@media (prefers-reduced-motion:no-preference){
+  main.entering h1{animation:ink .9s var(--ease-slow) both}
+  @keyframes ink{from{clip-path:inset(0 0 100% 0);translate:0 .35em}to{clip-path:inset(0 0 -20% 0);translate:0 0}}
+}
+
+/* Swipeable collections */
+.boards[data-snap]{display:grid;grid-auto-flow:column;grid-auto-columns:46%;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -4px;padding:0 4px 4px;overscroll-behavior-x:contain}
+.boards[data-snap]::-webkit-scrollbar{display:none}
+.boards[data-snap]>*{scroll-snap-align:start}
+.snapdots{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.snapdots i{width:6px;height:6px;border-radius:50%;background:var(--hair);transition:background-color .3s,scale .3s var(--ease-slow)}
+.snapdots i.on{background:var(--sage);scale:1.25}
+
+/* Screen-to-screen cross-fade (View Transitions where the browser has them) */
+nav#tabs{view-transition-name:tabs}
+::view-transition-old(root){animation:vt-out .22s ease-in both}
+::view-transition-new(root){animation:vt-in .5s var(--ease-slow) both}
+@keyframes vt-out{to{opacity:0;translate:calc(var(--vt,1) * -12px) 0}}
+@keyframes vt-in{from{opacity:0;translate:calc(var(--vt,1) * 16px) 0}}
+html[data-dir=back]{--vt:-1}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
