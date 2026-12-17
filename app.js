@@ -150,6 +150,7 @@
     const [type, id] = k.split(':');
     if (type === 'r') { const r = C.recipes.find(x => x.id === id); return r && { type, r, title: r.name, sub: `${r.phase} · about ${r.cal} cal`, phase: r.phase }; }
     if (type === 'c') { const c = C.deck.find(x => x.id === id); return c && { type, title: c.text, sub: c.kind, label: 'Rhythm Card · ' + c.kind }; }
+    if (type === 's') { const l = (S.scores && S.scores.last[id]) || null; return l && { type, title: `${fmt(l.score)} points`, sub: l.label, label: l.label, score: l.score }; }
     if (type === 'f') { const f = C.facts[Number(id)]; return f && { type, title: f.text, sub: 'Fact · evidence: ' + f.evidence, label: 'Fact card' }; }
     return null;
   }
@@ -216,6 +217,11 @@
       x.fillStyle = ink; x.font = '500 84px "Cormorant Garamond", Georgia, serif';
       wrap(x, it.title, 880).forEach((l, i) => x.fillText(l, W / 2, 890 + i * 90));
       x.fillStyle = '#6B5F52'; x.font = '40px Lora, Georgia, serif'; x.fillText(`${it.r.phase} · about ${it.r.cal} cal · ${it.r.mins} min`, W / 2, 1080);
+    } else if (it.type === 's') {
+      x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
+      x.fillStyle = teal; x.font = '500 30px Poppins, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 420);
+      x.fillStyle = ink; x.font = '500 190px "Cormorant Garamond", Georgia, serif'; x.fillText(fmt(it.score), W / 2, 700);
+      x.fillStyle = '#6B5F52'; x.font = 'italic 46px "Cormorant Garamond", Georgia, serif'; x.fillText('points, at my own pace', W / 2, 800);
     } else {
       x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
       x.fillStyle = teal; x.font = '600 34px Poppins, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 400);
@@ -347,7 +353,9 @@
     const d = todayIso(), log = dayLog(d), n = S.size || 5;
     const key = kind === 'daily' ? `daily-${d}-${n}` : `practice-${d}-${n}-${log.practice + 1}`;
     const g = G.generate(key, n);
-    S.game = { key, kind, n, src: g.src, base: g.base, turns: g.turns, solved: false };
+    const period = m => (m === 0 || m === 15 ? 1 : m === 5 || m === 10 ? 2 : 4);
+    const par = g.base.reduce((a, m, i) => a + (period(m) - (g.turns[i] % period(m))) % period(m), 0);
+    S.game = { key, kind, n, src: g.src, base: g.base, turns: g.turns, solved: false, taps: 0, par };
     persist();
   }
   function tileSvg(m, i, g) {
@@ -366,7 +374,8 @@
     screen.innerHTML = `
       <button class="back" data-view="hub">‹ Play</button>
       <div><p class="label">Flow Puzzle</p><h1>${title}</h1></div>
-      <p>Turn the tiles to send flow from the center to every flower. No timer, no score. Take it slowly.</p>
+      <p>Turn the tiles to send flow from the center to every flower. No timer. Fewer turns earn a higher score.</p>
+      <div class="scorebar"><span class="label">Turns</span><strong id="taps">${g.taps || 0}</strong><span class="label">Your Flow score</span><strong>${fmt(scst().flowTotal)}</strong></div>
       <div class="toggle" role="group" aria-label="Puzzle size">${SIZES.map(z => `<button data-size="${z.n}" aria-pressed="${(S.size || 5) === z.n}">${z.name}${z.flow && !paid() ? ' · Flow' : ''}</button>`).join('')}</div>
       <div class="board ${g.solved ? 'done' : ''}" id="board" style="--n:${g.n};--ph:${col}">
         ${g.base.map((m, i) => `<button class="tile" data-tile="${i}" aria-label="Tile ${Math.floor(i / g.n) + 1}, ${i % g.n + 1}. Tap to turn." style="--t:${g.turns[i] * 90}deg" ${g.solved ? 'disabled' : ''}>${tileSvg(m, i, g)}</button>`).join('')}
@@ -383,7 +392,8 @@
       ? `<button class="primary" data-practice>Play a practice puzzle${Number.isFinite(practiceLeft) ? ` (${practiceLeft} left today)` : ''}</button>`
       : `<p class="quiet">That's all the practice puzzles for today. New ones arrive tomorrow.</p><button class="ghost" data-go="plans">Unlimited puzzles with Flow</button>`;
     const pause = log.practice > 0 && log.practice % 5 === 0 ? '<p class="note">Nice place to pause. Your garden will be here later.</p>' : '';
-    return `<section class="reveal"><div class="rcard big flip"><span class="label">Solved · +1 Moon Seed</span><p>${g.kind === 'daily' ? "Today's flow is complete. A golden flower is growing in your garden." : 'Flow complete. Another golden flower for your garden.'}</p></div></section>${pause}${more}`;
+    const pts = g.score ? `<div class="bigscore"><strong>${fmt(g.score)}</strong><span>points${g.kind === 'daily' ? ' · daily puzzle counts double' : ''} · ${g.taps} turns</span></div>` : '';
+    return `<section class="reveal"><div class="rcard big flip">${pts}<span class="label">Solved · +1 Moon Seed</span><p>${g.kind === 'daily' ? "Today's flow is complete. A golden flower is growing in your garden." : 'Flow complete. Another golden flower for your garden.'}</p></div></section>${g.score ? scoreShareRow('flow') : ''}${pause}${more}`;
   }
   function paint() {
     const g = S.game, masks = G.apply(g.base, g.turns), on = G.powered(masks, g.n, g.src);
@@ -391,10 +401,15 @@
   }
   function turnTile(i, el) {
     const g = S.game; if (!g || g.solved) return;
-    g.turns[i] += 1; el.style.setProperty('--t', g.turns[i] * 90 + 'deg');
+    g.turns[i] += 1; g.taps = (g.taps || 0) + 1; el.style.setProperty('--t', g.turns[i] * 90 + 'deg');
+    const tp = $('#taps'); if (tp) tp.textContent = g.taps;
     paint();
     if (G.isSolved(G.apply(g.base, g.turns), g.n, g.src)) {
       g.solved = true; S.seeds = (S.seeds || 0) + 1;
+      const par = g.par || g.taps, base = g.n * g.n * 10, bonus = Math.max(0, 2 * par - g.taps) * 10;
+      g.score = (base + bonus) * (g.kind === 'daily' ? 2 : 1);
+      const sc0 = scst(); sc0.flowTotal += g.score; sc0.flowBest = Math.max(sc0.flowBest, g.score);
+      sc0.last.flow = { score: g.score, label: g.kind === 'daily' ? "Flow Puzzle · today's puzzle" : 'Flow Puzzle · practice', at: Date.now() };
       const log = dayLog(todayIso());
       if (g.kind === 'daily') log.daily = true; else log.practice += 1;
       persist();
@@ -407,6 +422,14 @@
   }
 
 
+  // ---------- Scores (kept on this phone; shared only when she taps Share) ----------
+  const scst = () => (S.scores = S.scores || { match: {}, flowTotal: 0, flowBest: 0, last: {} });
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  const matchTotal = () => Object.values(scst().match).reduce((a, b) => a + b, 0);
+  function scoreShareRow(game) {
+    return `<div class="share-row"><button class="primary" data-share-score="${game}">Share to Together</button>${shareBtn('s:' + game, 'boxed')}</div>`;
+  }
+
   // ---------- Play hub + Garden Match ----------
   const MX = window.NVMatch, FREE_LEVELS = 15;
   const GEMS = [
@@ -418,6 +441,12 @@
     { name: 'Dew', col: '#3F8C93', svg: c => `<path d="M20 5l5 10 10 5-10 5-5 10-5-10-10-5 10-5z" fill="${c}"/><circle cx="20" cy="20" r="3" fill="#fff" fill-opacity=".7"/>` },
   ];
   const BLOOM_SVG = `${[0, 72, 144, 216, 288].map((a, k) => `<ellipse cx="20" cy="11" rx="6" ry="9" fill="${GEMS[k].col}" transform="rotate(${a} 20 20)"/>`).join('')}<circle cx="20" cy="20" r="6" fill="#F7E2A6"/>`;
+  const gemSrc = c => `art/${c.sp === 'bloom' ? 'bloom' : GEMS[c.t].name.toLowerCase()}.webp`;
+  function place(el, x, y) { const t = `translate(${x * 100}%, ${y * 100}%)`; if (el.style.transform !== t) el.style.transform = t; }
+  let gemsReady = null;
+  function preloadGems() {
+    return gemsReady || (gemsReady = Promise.all([...GEMS.map(g => g.name.toLowerCase()), 'bloom'].map(n => { const i = new Image(); i.src = `art/${n}.webp`; return i.decode ? i.decode().catch(() => {}) : Promise.resolve(); })));
+  }
   function gemSvg(c) {
     const body = `<image href="art/${c.sp === 'bloom' ? 'bloom' : GEMS[c.t].name.toLowerCase()}.webp" x="3" y="3" width="34" height="34"/>`;
     const mark = c.sp === 'row' ? '<rect x="2" y="17.5" width="36" height="5" rx="2.5" fill="#fff" fill-opacity=".9"/>'
@@ -437,11 +466,11 @@
       <div><p class="label">Play</p><h1>Games</h1></div>
       <button class="gamecard" data-view="path">
         <span class="gc-art photo"><img src="art/basket.webp" alt="" width="76" height="76"></span>
-        <span class="gc-text"><strong>Garden Match</strong><span>Swap and match to fill the harvest basket. Level ${m.unlocked} · ${total} stars</span></span>
+        <span class="gc-text"><strong>Garden Match</strong><span>Swap and match to fill the harvest basket. Level ${m.unlocked} · ${total} stars · ${fmt(matchTotal())} points</span></span>
       </button>
       <button class="gamecard" data-view="flow">
         <span class="gc-art photo"><img src="art/flow.webp" alt="" width="76" height="76"></span>
-        <span class="gc-text"><strong>Flow Puzzle</strong><span>${log.daily ? "Today's puzzle is done. Practice is open." : "Today's puzzle is waiting."}</span></span>
+        <span class="gc-text"><strong>Flow Puzzle</strong><span>${log.daily ? "Today's puzzle is done. Practice is open." : "Today's puzzle is waiting."} · ${fmt(scst().flowTotal)} points</span></span>
       </button>
       <section class="card"><div class="row"><h2>Moon Seeds</h2><span class="quiet" id="seed-count">${S.seeds || 0} earned</span></div>
         <p class="quiet">Each level you clear and each puzzle you solve grows a golden flower in your Rhythm Garden.</p></section>`;
@@ -465,9 +494,10 @@
     const cur = screen.querySelector('.lvl.current'); if (cur) cur.scrollIntoView({ block: 'center' });
   }
 
-  function startLevel(L) {
+  async function startLevel(L) {
+    await preloadGems();
     const lvl = MX.level(L), st = MX.create(lvl.key + '-' + (mstate().stars[L] ? Date.now() : 0), 7, lvl.types);
-    run = { lvl, st, used: 0, left: { ...lvl.goals }, done: false, sel: null };
+    run = { lvl, st, used: 0, left: { ...lvl.goals }, done: false, sel: null, score: 0 };
     playView = 'match'; render(); screen.scrollTop = 0;
   }
   function goalsHtml() {
@@ -481,7 +511,7 @@
     const col = PHASE_COLOR[Cy.label(S.profile, todayIso())];
     screen.innerHTML = `
       <button class="back" data-view="path">‹ Path</button>
-      <div class="mhead"><div><p class="label">Garden Match</p><h1>Level ${run.lvl.L}</h1></div><div class="moves" id="moves">${movesHtml()}</div></div>
+      <div class="mhead"><div><p class="label">Garden Match</p><h1>Level ${run.lvl.L}</h1></div><div class="mstats"><div class="moves" id="moves">${movesHtml()}</div><div class="moves scorebox"><strong id="mscore">${fmt(run.score)}</strong><span>score${mstate().stars[run.lvl.L] ? ` · best ${fmt(scst().match[run.lvl.L] || 0)}` : ''}</span></div></div></div>
       <div class="goals" id="goals" aria-label="Goals">${goalsHtml()}</div>
       <div class="mboard" id="mboard" style="--ph:${col}" role="grid" aria-label="Garden Match board. Tap a tile, then a neighbour, to swap."></div>
       <p class="combo" id="combo" aria-live="polite"></p>
@@ -499,14 +529,19 @@
       const x = i % 7, y = (i / 7) | 0;
       if (!el) {
         el = document.createElement('button'); el.className = 'gem'; el.dataset.id = c.id;
-        el.style.setProperty('--x', x); el.style.setProperty('--y', c.from != null && !instant && !calm() ? c.from : y);
+        el.innerHTML = '<img class="gi" alt="" draggable="false"><i class="mk"></i>';
+        place(el, x, c.from != null && !instant && !calm() ? c.from : y);
         if (c.born && !calm()) el.classList.add('born');
         board.appendChild(el);
         if (c.from != null && !instant && !calm()) { void el.offsetWidth; }
       }
-      el.innerHTML = gemSvg(c); el.dataset.i = i;
+      // Only touch the picture when it actually changes, so tiles never blink.
+      const src = gemSrc(c), img = el.firstChild;
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      if ((el.dataset.sp || '') !== (c.sp || '')) el.dataset.sp = c.sp || '';
+      el.dataset.i = i;
       el.setAttribute('aria-label', `${c.sp === 'bloom' ? 'Bloom' : GEMS[c.t].name}${c.sp && c.sp !== 'bloom' ? ' special' : ''}, row ${y + 1}, column ${x + 1}`);
-      el.style.setProperty('--x', x); el.style.setProperty('--y', y);
+      place(el, x, y);
       el.classList.toggle('sel', run.sel === i);
     });
     board.querySelectorAll('.gem').forEach(el => {
@@ -521,7 +556,7 @@
     busy = true; run.sel = null;
     const board = $('#mboard'), ea = board.querySelector(`[data-i="${a}"]`), eb = board.querySelector(`[data-i="${b}"]`);
     const pos = i => [i % 7, (i / 7) | 0];
-    const mv = (el, i) => { const [x, y] = pos(i); el.style.setProperty('--x', x); el.style.setProperty('--y', y); };
+    const mv = (el, i) => { const [x, y] = pos(i); place(el, x, y); };
     mv(ea, b); mv(eb, a); await wait(170);
     const res = MX.swap(run.st, a, b);
     if (!res) { mv(ea, a); mv(eb, b); ea.classList.add('nope'); setTimeout(() => ea.classList.remove('nope'), 400); await wait(170); busy = false; drawBoard(run.st.g, true); return; }
@@ -530,7 +565,9 @@
       Object.entries(step.counts).forEach(([t, c]) => { if (run.left[t] != null) run.left[t] = Math.max(0, run.left[t] - c); });
       drawBoard(step.mid);
       if (step.made.length && navigator.vibrate) try { navigator.vibrate(15); } catch { /* not supported */ }
-      if (step.combo >= 1) { const cb = $('#combo'); cb.textContent = CHEERS[Math.min(step.combo, 5)]; cb.classList.remove('show'); void cb.offsetWidth; cb.classList.add('show'); }
+      const pts = step.cleared.length * 10 * (step.combo + 1) + step.made.length * 50;
+      run.score += pts; const ms = $('#mscore'); if (ms) ms.textContent = fmt(run.score);
+      { const cb = $('#combo'); cb.textContent = `${step.combo >= 1 ? CHEERS[Math.min(step.combo, 5)] + ' · ' : ''}+${pts}`; cb.classList.remove('show'); void cb.offsetWidth; cb.classList.add('show'); }
       $('#goals').innerHTML = goalsHtml();
       await wait(210);
       drawBoard(step.after);
@@ -547,8 +584,11 @@
     m.stars[L] = Math.max(m.stars[L] || 0, stars); m.cleared[L] = true;
     m.unlocked = Math.max(m.unlocked, L + 1);
     if (first) S.seeds = (S.seeds || 0) + 1;
+    const bonus = Math.max(0, run.lvl.moves - run.used) * 30; run.score += bonus;
+    const sc0 = scst(), best = run.score > (sc0.match[L] || 0); if (best) sc0.match[L] = run.score;
+    sc0.last.match = { score: run.score, label: `Garden Match · level ${L} · ${'★'.repeat(stars)}`, at: Date.now() };
     persist();
-    run.done = true; run.result = { stars, first };
+    run.done = true; run.result = { stars, first, bonus, best };
     burst($('#mboard'), PHASE_COLOR[Cy.label(S.profile, todayIso())]);
     $('#mafter').innerHTML = winHtml(run.result);
     $('#mafter').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
@@ -557,8 +597,10 @@
     const L = run.lvl.L, next = L + 1, nextLocked = next > FREE_LEVELS && !paid();
     return `<section class="reveal"><div class="rcard big flip winner">
       <div class="stars">${[1, 2, 3].map(k => `<span class="${k <= r.stars ? 'on' : ''}" style="--k:${k}">★</span>`).join('')}</div>
+      <div class="bigscore"><strong>${fmt(run.score)}</strong><span>points${r.bonus ? ` · includes ${fmt(r.bonus)} for moves to spare` : ''}${r.best ? ' · new best' : ''}</span></div>
       <span class="label">Level ${L} cleared${r.first ? ' · +1 Moon Seed' : ''}</span>
       <p>${r.stars === 3 ? 'Within the move target. Beautifully done.' : 'Cleared. Replay any time for more stars.'}${r.first ? ' A golden flower is growing in your garden.' : ''}</p></div></section>
+      ${scoreShareRow('match')}
       ${nextLocked ? `<p class="quiet">You've cleared every free level. Flow opens the rest of the path.</p><button class="primary" data-go="plans">See Flow</button>` : `<button class="primary" data-level="${next}">Next level</button>`}
       <button class="ghost" data-view="path">Back to the path</button>
       ${L % 5 === 0 ? '<p class="note">Nice place to pause. Your garden will be here later.</p>' : ''}`;
@@ -617,6 +659,12 @@
         ${T.inbox.length ? T.inbox.slice(-5).reverse().map(x => `<blockquote class="got">${esc(TC.notes[x.note])}<cite>${x.sample ? 'Sample note' : 'From a member'}${x.phase ? ` in her ${esc(x.phase)} phase` : ''}</cite></blockquote>`).join('') : '<p class="quiet">Send a note and one will find its way back to you.</p>'}
       </section>
       <section class="card">
+        <div class="row"><h2>Game scores this week</h2><span class="quiet">${(T.scores || []).filter(x => x.wk === wk).length} shared by you</span></div>
+        <p class="quiet">Finish a Garden Match level or a Flow Puzzle, then tap Share to post your score here. Only the game, level and score are shared.</p>
+        <ul class="scorefeed" id="scorefeed">${(T.scores || []).filter(x => x.wk === wk).slice().reverse().map(x => `<li><span><b>You</b>${x.phase ? ` · ${esc(x.phase)}` : ''}<br><span class="quiet">${esc(x.label)}</span></span><strong>${fmt(x.score)}</strong></li>`).join('')}</ul>
+        <p class="label" id="sample-scores-label" hidden>Samples, not real members</p><ul class="scorefeed sample" id="sample-scores"></ul>
+      </section>
+      <section class="card">
         <p class="label">Today's Rhythm Card</p><p class="big">${esc(card.text)}</p>
         <button class="ghost felt ${T.felt[d] ? 'on' : ''}" data-felt ${T.felt[d] ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${T.felt[d] ? 'You felt this' : 'I felt this'} <span id="felt-n"></span></button>
       </section>
@@ -628,6 +676,8 @@
     $('#share-phase').addEventListener('change', e => { T.sharePhase = e.target.checked; persist(); });
     SOC.api.felt(d).then(n => { const el = $('#felt-n'); if (el) el.textContent = `· ${n + (T.felt[d] ? 1 : 0)}`; });
     if (mine != null) showWeek(q, mine);
+    SOC.api.scores(wk).then(list => { const el = $('#sample-scores'); if (!el || !list.length) return; $('#sample-scores-label').hidden = false;
+      el.innerHTML = list.map(x => `<li><span><b>A member</b>${x.phase ? ` · ${esc(x.phase)}` : ''}<br><span class="quiet">${esc(x.label)}</span></span><strong>${fmt(x.score)}</strong></li>`).join(''); });
   }
   async function showWeek(q, mine) {
     const counts = await SOC.api.week(SOC.weekKey(todayIso()) + q.id, q.answers);
@@ -763,6 +813,15 @@
     if (t.dataset.saveTo) { doSave(t.dataset.k, t.dataset.saveTo, t); return; }
     if (t.dataset.unsave) { const S2 = sv(); S2.items = S2.items.filter(x => x.k !== t.dataset.unsave); persist(); sheet.close(); toast('Removed'); render(); return; }
     if (t.dataset.share) { shareCard(t.dataset.share); return; }
+    if (t.dataset.shareScore) {
+      const l = scst().last[t.dataset.shareScore]; if (!l) return;
+      const T = tstate(), d = todayIso(), wk = SOC.weekKey(d); T.scores = T.scores || [];
+      if (T.scores.some(x => x.at === l.at)) { toast('Already shared'); return; }
+      const phase = T.sharePhase ? Cy.label(S.profile, d) : null;
+      T.scores.push({ wk, game: t.dataset.shareScore, label: l.label, score: l.score, phase, at: l.at });
+      await SOC.api.shareScore(t.dataset.shareScore, l.score, l.label, phase);
+      persist(); burst(t, '#3F6F68'); toast('Shared to Together'); t.disabled = true; t.textContent = 'Shared to Together'; return;
+    }
     if (t.dataset.col) { colSheet(t.dataset.col); return; }
     if (t.dataset.filter) { pantryFilter = t.dataset.filter; render(); return; }
     if (t.dataset.go) { if (sheet.open) sheet.close(); go(t.dataset.go); }

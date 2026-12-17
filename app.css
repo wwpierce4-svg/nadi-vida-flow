@@ -166,7 +166,7 @@ main>*{flex-shrink:0}
 @media (prefers-reduced-motion:no-preference){
   .gem{transition:transform .2s cubic-bezier(.3,.7,.4,1.1)}
   .gem.gone{animation:gone .22s ease-in forwards}
-  @keyframes gone{to{opacity:0;transform:translate(calc(var(--x) * 100%),calc(var(--y) * 100%)) scale(.2) rotate(40deg)}}
+  @keyframes gone{to{opacity:0;scale:.2;rotate:40deg}}
   .gem.born svg{animation:pop .45s ease-out}
   .gem.nope svg{animation:nope .35s}
   @keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -397,3 +397,32 @@ nav svg{stroke-width:1.4}nav button[aria-current=page] svg{stroke-width:1.7}
 .sky::after{display:none}
 .sky::before{background:linear-gradient(90deg,rgba(247,241,230,.55),rgba(247,241,230,.1) 60%,rgba(247,241,230,0))}
 .btnlink{border-radius:var(--r);font:500 13px Poppins,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+/* Garden Match tiles: one stable <img> per tile, moved with transform only */
+.gem{will-change:transform;contain:layout paint}
+.gem .gi{width:100%;height:100%;display:block;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 2px 2px rgba(60,40,30,.2))}
+.gem .mk{position:absolute;inset:3px;pointer-events:none}
+.gem[data-sp=row] .mk::after{content:"";position:absolute;left:4%;right:4%;top:calc(50% - 2.5px);height:5px;border-radius:3px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(62,52,43,.12)}
+.gem[data-sp=col] .mk::after{content:"";position:absolute;top:4%;bottom:4%;left:calc(50% - 2.5px);width:5px;border-radius:3px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(62,52,43,.12)}
+.gem[data-sp=burst] .mk{border:3px dashed rgba(255,255,255,.95);border-radius:50%}
+@media (prefers-reduced-motion:no-preference){
+  .gem.born .gi{animation:pop .45s ease-out}
+  .gem.nope .gi{animation:nope .35s}
+  .gem.sel .gi{animation:breathe 1.2s ease-in-out infinite}
+}
+/* scores */
+.mstats{display:flex;gap:8px}
+.scorebox strong{font-variant-numeric:tabular-nums}
+.scorebar{display:grid;grid-template-columns:auto 1fr auto auto;align-items:baseline;gap:8px 12px;padding:10px 2px;box-shadow:inset 0 1px 0 var(--hair),inset 0 -1px 0 var(--hair)}
+.scorebar strong{font:500 26px var(--display);font-variant-numeric:tabular-nums;color:var(--ink)}
+.bigscore{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0 6px;text-align:center}
+.bigscore strong{font:500 56px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink)}
+.bigscore span{font:500 11px Poppins,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--quiet)}
+.share-row{display:flex;gap:8px;align-items:stretch}.share-row .primary{flex:1}
+.iconbtn.boxed{width:48px;min-height:44px;border-radius:var(--r);box-shadow:inset 0 0 0 1px rgba(62,52,43,.28)}
+.scorefeed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.scorefeed li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;box-shadow:inset 0 -1px 0 var(--hair)}
+.scorefeed li b{font:600 14px Lora,serif}
+.scorefeed strong{font:500 26px var(--display);font-variant-numeric:tabular-nums}
+.scorefeed.sample{opacity:.8}
+.scorefeed:empty{display:none}
+#mafter,#after{display:flex;flex-direction:column;gap:10px}#mafter:empty,#after:empty{display:none}
