@@ -378,6 +378,20 @@
   const G = window.NVGame;
   const SIZES = [{ n: 4, name: 'Gentle' }, { n: 5, name: 'Steady' }, { n: 6, name: 'Deep', flow: true }];
   const FREE_PRACTICE = 3;
+  // Win lines rotate, so none repeats until the whole set has been seen.
+  const WIN_LINES = {
+    match3: ['Within the move target. Beautifully done.', 'Three stars, and not a move wasted.', 'Every goal gathered with moves to spare.', 'A tidy harvest. Your basket is full.', 'That chain of matches did the work for you.', 'Clean and unhurried. Three stars.', 'You read that board well.'],
+    match: ['Cleared. Replay any time for more stars.', 'Harvest gathered. The third star will wait if you want it.', 'Done. Some boards just take a few more turns.', 'Cleared. A different first move can change the whole board.', 'That one asked for patience, and you had it.', 'Level cleared. Come back for more stars whenever you like.', 'Gathered. The board was not in a hurry, and neither were you.'],
+    pause: ['Nice place to pause. Your garden will be here later.', 'A good stopping point, if you want one.', 'Five more levels behind you. Rest is part of the rhythm.', 'Step away whenever you like. Nothing here fades.'],
+    daily: ["Today's flow is complete. A golden flower is growing in your garden.", "Today's puzzle is done. Another golden flower for the garden.", "Every path connected. Today's golden flower is planted.", "Solved. Your garden has a new golden flower for today."],
+    flow: ['Flow complete. Another golden flower for your garden.', 'Every tile connected. A golden flower is on its way.', 'Solved. That one had a nice turn to it.', 'All lit. One more golden flower in the garden.', 'Neatly done. The garden grows a little gold.']
+  };
+  function line(key) {
+    const pool = WIN_LINES[key], st = S.lines || (S.lines = {});
+    const k = ((st[key] ?? (hash(key + S.profile.start) % pool.length) - 1) + 1) % pool.length;
+    st[key] = k; return pool[k];
+  }
+
   function dayLog(d) { return S.puzzles[d] || (S.puzzles[d] = { daily: false, practice: 0 }); }
   function newGame(kind) {
     const d = todayIso(), log = dayLog(d), n = S.size || 5;
@@ -421,9 +435,9 @@
     const more = practiceLeft > 0
       ? `<button class="primary" data-practice>Play a practice puzzle${Number.isFinite(practiceLeft) ? ` (${practiceLeft} left today)` : ''}</button>`
       : `<p class="quiet">That's all the practice puzzles for today. New ones arrive tomorrow.</p><button class="ghost" data-go="plans">Unlimited puzzles with Flow</button>`;
-    const pause = log.practice > 0 && log.practice % 5 === 0 ? '<p class="note">Nice place to pause. Your garden will be here later.</p>' : '';
+    const pause = log.practice > 0 && log.practice % 5 === 0 ? `<p class="note">${esc(g.pause || (g.pause = line('pause')))}</p>` : '';
     const pts = g.score ? `<div class="bigscore"><strong>${fmt(g.score)}</strong><span>points${g.kind === 'daily' ? ' · daily puzzle counts double' : ''} · ${g.taps} turns</span></div>` : '';
-    return `<section class="reveal"><div class="rcard big flip">${pts}<span class="label">Solved · +1 Moon Seed</span><p>${g.kind === 'daily' ? "Today's flow is complete. A golden flower is growing in your garden." : 'Flow complete. Another golden flower for your garden.'}</p></div></section>${g.score ? scoreShareRow('flow') : ''}${pause}${more}`;
+    return `<section class="reveal"><div class="rcard big flip">${pts}<span class="label">Solved · +1 Moon Seed</span><p>${esc(g.msg || (g.kind === 'daily' ? "Today's flow is complete. A golden flower is growing in your garden." : 'Flow complete. Another golden flower for your garden.'))}</p></div></section>${g.score ? scoreShareRow('flow') : ''}${pause}${more}`;
   }
   function paint() {
     const g = S.game, masks = G.apply(g.base, g.turns), on = G.powered(masks, g.n, g.src);
@@ -435,7 +449,7 @@
     const tp = $('#taps'); if (tp) tp.textContent = g.taps;
     paint();
     if (G.isSolved(G.apply(g.base, g.turns), g.n, g.src)) {
-      g.solved = true; S.seeds = (S.seeds || 0) + 1;
+      g.solved = true; S.seeds = (S.seeds || 0) + 1; g.msg = line(g.kind === 'daily' ? 'daily' : 'flow');
       const par = g.par || g.taps, base = g.n * g.n * 10, bonus = Math.max(0, 2 * par - g.taps) * 10;
       g.score = (base + bonus) * (g.kind === 'daily' ? 2 : 1);
       const sc0 = scst(); sc0.flowTotal += g.score; sc0.flowBest = Math.max(sc0.flowBest, g.score);
@@ -618,7 +632,7 @@
     const sc0 = scst(), best = run.score > (sc0.match[L] || 0); if (best) sc0.match[L] = run.score;
     sc0.last.match = { score: run.score, label: `Garden Match · level ${L} · ${'★'.repeat(stars)}`, at: Date.now() };
     persist();
-    run.done = true; run.result = { stars, first, bonus, best };
+    run.done = true; run.result = { stars, first, bonus, best, msg: line(stars === 3 ? 'match3' : 'match'), pause: L % 5 === 0 ? line('pause') : '' }; persist();
     burst($('#mboard'), PHASE_COLOR[Cy.label(S.profile, todayIso())]);
     $('#mafter').innerHTML = winHtml(run.result);
     $('#mafter').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
@@ -629,11 +643,11 @@
       <div class="stars">${[1, 2, 3].map(k => `<span class="${k <= r.stars ? 'on' : ''}" style="--k:${k}">★</span>`).join('')}</div>
       <div class="bigscore"><strong>${fmt(run.score)}</strong><span>points${r.bonus ? ` · includes ${fmt(r.bonus)} for moves to spare` : ''}${r.best ? ' · new best' : ''}</span></div>
       <span class="label">Level ${L} cleared${r.first ? ' · +1 Moon Seed' : ''}</span>
-      <p>${r.stars === 3 ? 'Within the move target. Beautifully done.' : 'Cleared. Replay any time for more stars.'}${r.first ? ' A golden flower is growing in your garden.' : ''}</p></div></section>
+      <p>${esc(r.msg)}${r.first ? ' A golden flower is growing in your garden.' : ''}</p></div></section>
       ${scoreShareRow('match')}
       ${nextLocked ? `<p class="quiet">You've cleared every free level. Flow opens the rest of the path.</p><button class="primary" data-go="plans">See Flow</button>` : `<button class="primary" data-level="${next}">Next level</button>`}
       <button class="ghost" data-view="path">Back to the path</button>
-      ${L % 5 === 0 ? '<p class="note">Nice place to pause. Your garden will be here later.</p>' : ''}`;
+      ${r.pause ? `<p class="note">${esc(r.pause)}</p>` : ''}`;
   }
   function bindBoard() {
     const board = $('#mboard'); let start = null;

@@ -188,17 +188,17 @@ window.NVMatch = (() => {
 
   // Levels are generated, so the path never runs out.
   function level(L) {
-    const types = L <= 3 ? 4 : L <= 20 ? 5 : 6;
-    const kinds = L <= 2 ? 1 : L <= 9 ? 2 : 3;
-    const per = types === 6 ? Math.min(20, 10 + Math.floor((L - 20) / 2)) : Math.min(26, 8 + L);
+    const types = L <= 20 ? 5 : 6;
+    const kinds = L <= 8 ? 2 : 3;
+    const per = types === 6 ? Math.min(30, 18 + Math.floor((L - 20) / 2)) : L <= 8 ? 14 + 2 * L : Math.min(34, 14 + L);
     const goals = {};
     for (let k = 0; k < kinds; k++) goals[(L * 7 + k) % types] = per;
-    const moves = MOVES[L - 1] || 33;
+    const moves = MOVES[L - 1] || 46;
     return { L, types, goals, moves, key: `garden-level-${L}` };
   }
   // Move targets per level, calibrated by a greedy bot over 30 boards each:
   // the bot's 75th-percentile moves plus a little slack.
-  const MOVES = [6,7,8,13,14,13,15,16,15,16,19,19,20,21,22,22,25,25,23,24,21,19,19,22,22,24,25,26,25,25,26,24,27,26,25,30,28,31,29,31,30,33,34,31,34,33,31,32,30,31,32,32,32,32,36,31,31,30,33,33];
+  const MOVES = [15,19,19,19,21,23,23,28,23,23,24,24,24,25,28,26,27,28,27,29,30,32,30,34,30,33,34,36,36,36,33,35,37,34,36,41,37,40,41,40,43,44,44,44,45,46,39,45,41,42,43,45,43,41,48,46,43,44,45,45];
 
   function stars(lvl, used) { return used <= lvl.moves ? 3 : used <= lvl.moves + 6 ? 2 : 1; }
 
