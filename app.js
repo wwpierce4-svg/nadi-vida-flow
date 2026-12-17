@@ -33,8 +33,8 @@
         : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${past ? 3.6 : 3}" fill="${ink}" fill-opacity="${past ? 0.75 : 0.22}"/>`;
     }).join('');
     return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Day ${now} of ${len}">${dots}
-      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="#2A1F14">${now}</text>
-      <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#5C5246">of ${len} days</text></svg>`;
+      <text x="64" y="64" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="28" fill="#3E342B">${now}</text>
+      <text x="64" y="82" text-anchor="middle" font-family="Lora,serif" font-size="12" fill="#6B5F52">of ${len} days</text></svg>`;
   }
 
   // The Rhythm Garden: one plant per check-in day. Taller plants on higher-
@@ -109,14 +109,14 @@
   function badge(title) {
     return `<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" class="pop">
       ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="48" cy="22" rx="10" ry="18" fill="${a % 90 ? '#A8BFA3' : '#A94C47'}" fill-opacity=".85" transform="rotate(${a} 48 48)"/>`).join('')}
-      <circle cx="48" cy="48" r="20" fill="#2F5D62"/><circle cx="48" cy="48" r="8" fill="#F3D9A4"/></svg>
+      <circle cx="48" cy="48" r="20" fill="#3F6F68"/><circle cx="48" cy="48" r="8" fill="#F3D9A4"/></svg>
       <h2>${esc(title)}</h2>`;
   }
   function deckSheet() {
     const have = new Set(S.cards || []);
     openSheet(`<h2>Your Rhythm Cards</h2><p class="quiet">${have.size} of ${C.deck.length} collected. A new one appears with each day's first check-in, and you keep every one.</p>
       <div class="deck">${C.deck.map(c => have.has(c.id)
-        ? `<div class="rcard"><span class="label">${esc(c.kind)}</span><p>${esc(c.text)}</p></div>`
+        ? `<div class="rcard"><span class="label">${esc(c.kind)}</span><p>${esc(c.text)}</p><span class="acts">${saveBtn('c:' + c.id)}${shareBtn('c:' + c.id)}</span></div>`
         : '<div class="rcard back" aria-label="Not found yet"></div>').join('')}</div>`);
   }
   function bars(rows) {
@@ -137,6 +137,102 @@
     return `<h2>When to seek support</h2><p>This app is for reflection and general wellness. It is not medical advice. Please talk to a doctor, nurse or other clinician if you notice:</p>
       <ul class="clean">${C.support.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
       <p>If you are in crisis or might be in danger, call your local emergency number. In the US you can call or text 988.</p>`;
+  }
+
+
+  // ---------- saving, collections and sharing (all on this device) ----------
+  const ICON_SAVE = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.2L5 21V4.5a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity="var(--fill,0)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const ICON_SHARE = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const DEFAULT_COLS = ['Try next', 'Comfort food', 'Words I needed'];
+  function sv() { if (!S.saved || !Array.isArray(S.saved.items)) S.saved = { cols: [...DEFAULT_COLS], items: [] }; return S.saved; }
+  const isSaved = k => sv().items.some(x => x.k === k);
+  function itemOf(k) {
+    const [type, id] = k.split(':');
+    if (type === 'r') { const r = C.recipes.find(x => x.id === id); return r && { type, r, title: r.name, sub: `${r.phase} · about ${r.cal} cal`, phase: r.phase }; }
+    if (type === 'c') { const c = C.deck.find(x => x.id === id); return c && { type, title: c.text, sub: c.kind, label: 'Rhythm Card · ' + c.kind }; }
+    if (type === 'f') { const f = C.facts[Number(id)]; return f && { type, title: f.text, sub: 'Fact · evidence: ' + f.evidence, label: 'Fact card' }; }
+    return null;
+  }
+  function saveBtn(k, extra = '') {
+    const on = isSaved(k);
+    return `<button class="iconbtn savebtn ${extra}" data-save="${k}" aria-pressed="${on}" aria-label="${on ? 'Saved. Change collection' : 'Save'}">${ICON_SAVE}</button>`;
+  }
+  const shareBtn = (k, extra = '') => `<button class="iconbtn sharebtn ${extra}" data-share="${k}" aria-label="Share as an image">${ICON_SHARE}</button>`;
+  function saveSheet(k) {
+    const S2 = sv(), cur = S2.items.find(x => x.k === k), it = itemOf(k); if (!it) return;
+    openSheet(`<h2>Save to a collection</h2><p class="quiet">${esc(it.title.length > 80 ? it.title.slice(0, 78) + '…' : it.title)}</p>
+      <div class="cols">${S2.cols.map(c => `<button class="colpick" data-save-to="${esc(c)}" data-k="${k}" aria-pressed="${cur && cur.col === c}">${esc(c)}<span class="quiet">${S2.items.filter(x => x.col === c).length}</span></button>`).join('')}</div>
+      <form class="newcol" data-k="${k}"><label class="sr-only" for="newcol">New collection name</label><input id="newcol" maxlength="30" placeholder="New collection" autocomplete="off"><button class="primary" type="submit">Create</button></form>
+      ${cur ? `<button class="ghost" data-unsave="${k}">Remove from ${esc(cur.col)}</button>` : ''}`);
+  }
+  function doSave(k, col, el) {
+    const S2 = sv(); col = col.trim().slice(0, 30); if (!col) return;
+    if (!S2.cols.includes(col)) S2.cols.push(col);
+    S2.items = S2.items.filter(x => x.k !== k); S2.items.unshift({ k, col, at: Date.now() });
+    persist(); burst(el, '#3F6F68'); sheet.close(); toast(`Saved to ${col}`); render();
+  }
+  function toast(msg) {
+    let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+    t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function thumb(k) {
+    const it = itemOf(k); if (!it) return '<i></i>';
+    return it.type === 'r' ? `<i style="background:color-mix(in srgb,${PHASE_COLOR[it.phase]} 14%,#FFFCF7)"><img src="art/recipes/${it.r.id}.webp" alt=""></i>` : `<i class="tx ${it.type}"><span>${esc(it.title.slice(0, 48))}</span></i>`;
+  }
+  function collectionsHtml() {
+    const S2 = sv(), used = S2.cols.filter(c => S2.items.some(x => x.col === c));
+    if (!S2.items.length) return `<section class="card"><h2>Your collections</h2><p class="quiet">Tap the save mark on a recipe, a Rhythm Card or a fact to keep it here. Make your own collections, like "Luteal comfort" or "Try next week".</p></section>`;
+    return `<section class="card"><div class="row"><h2>Your collections</h2><span class="quiet">${S2.items.length} saved</span></div>
+      <div class="boards">${used.map(c => { const its = S2.items.filter(x => x.col === c); return `<button class="board-tile" data-col="${esc(c)}"><span class="mosaic">${[0, 1, 2].map(i => its[i] ? thumb(its[i].k) : '<i></i>').join('')}</span><b>${esc(c)}</b><span class="quiet">${its.length} ${its.length === 1 ? 'item' : 'items'}</span></button>`; }).join('')}</div></section>`;
+  }
+  function colSheet(c) {
+    const its = sv().items.filter(x => x.col === c).map(x => [x.k, itemOf(x.k)]).filter(x => x[1]);
+    openSheet(`<h2>${esc(c)}</h2><p class="quiet">${its.length} saved on this phone</p>
+      <div class="colitems">${its.map(([k, it]) => it.type === 'r'
+        ? `<div class="ci"><button class="recipe" data-recipe="${it.r.id}">${dish(it.r, 52)}<span style="flex:1"><h3>${esc(it.title)}</h3><span class="quiet">${esc(it.sub)}</span></span></button>${shareBtn(k)}</div>`
+        : `<div class="ci"><div class="rcard"><span class="label">${esc(it.label)}</span><p>${esc(it.title)}</p></div><div class="ci-acts">${saveBtn(k)}${shareBtn(k)}</div></div>`).join('')}</div>`);
+  }
+
+  // Draws a saved item as a 1080 x 1350 image and hands it to the phone's share sheet.
+  const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  function wrap(ctx, text, maxW) {
+    const words = text.split(' '), lines = []; let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line); return lines;
+  }
+  async function shareCard(k) {
+    const it = itemOf(k); if (!it) return;
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), ink = '#3E342B', teal = '#3F6F68';
+    const phase = it.phase || Cy.label(S.profile, todayIso()), head = HEADER_ART[phase] || 'follicular';
+    x.fillStyle = '#F7F1E6'; x.fillRect(0, 0, W, H);
+    const bg = await loadImg(`art/headers/${head}.webp`);
+    if (bg) { const h = W * bg.height / bg.width; x.globalAlpha = .9; x.drawImage(bg, 0, 0, W, h); x.globalAlpha = 1; const g = x.createLinearGradient(0, h * .45, 0, h); g.addColorStop(0, 'rgba(247,241,230,0)'); g.addColorStop(1, '#F7F1E6'); x.fillStyle = g; x.fillRect(0, 0, W, h + 2); }
+    x.textAlign = 'center';
+    if (it.type === 'r') {
+      const im = await loadImg(`art/recipes/${it.r.id}.webp`); if (im) x.drawImage(im, W / 2 - 300, 170, 600, 600);
+      x.fillStyle = ink; x.font = '600 66px Poppins, sans-serif';
+      wrap(x, it.title, 880).forEach((l, i) => x.fillText(l, W / 2, 880 + i * 80));
+      x.fillStyle = '#6B5F52'; x.font = '40px Lora, Georgia, serif'; x.fillText(`${it.r.phase} · about ${it.r.cal} cal · ${it.r.mins} min`, W / 2, 1080);
+    } else {
+      x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
+      x.fillStyle = teal; x.font = '600 34px Poppins, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 400);
+      x.fillStyle = ink; x.font = '500 62px Lora, Georgia, serif';
+      const lines = wrap(x, it.title, 760), top = 680 - (lines.length - 1) * 42;
+      lines.forEach((l, i) => x.fillText(l, W / 2, top + i * 84));
+    }
+    x.fillStyle = teal; x.font = '600 38px Poppins, sans-serif'; x.fillText('Nadi Vida Flow', W / 2, 1220);
+    x.fillStyle = '#6B5F52'; x.font = 'italic 32px Lora, Georgia, serif'; x.fillText('Whole food. Whole cycle. Whole self.', W / 2, 1272);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    const file = new File([blob], `nadi-vida-${k.replace(':', '-')}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Nadi Vida Flow' }); } catch { /* cancelled */ }
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    openSheet(`<h2>Share this</h2><img class="share-prev" src="${url}" alt="${esc(it.title)}"><p class="quiet">Your phone's share menu isn't available here. Save the image and post it anywhere.</p><a class="primary btnlink" href="${url}" download="${file.name}">Save image</a>`);
   }
 
   // ---------- onboarding ----------
@@ -216,7 +312,7 @@
           <span><h3>${esc(recipe.name)}</h3><span class="quiet">${esc(recipe.phase)} · about ${recipe.cal} cal · ${recipe.mins} min</span></span>
         </button>
       </section>
-      <section class="fact"><p class="label">Fact card · evidence: ${esc(fact.evidence)}</p><p>${esc(fact.text)}</p></section>
+      <section class="fact"><div class="row"><p class="label">Fact card · evidence: ${esc(fact.evidence)}</p><span class="acts">${saveBtn('f:' + C.facts.indexOf(fact))}${shareBtn('f:' + C.facts.indexOf(fact))}</span></div><p>${esc(fact.text)}</p></section>
       <button class="ghost" data-support>When to seek support</button>`;
     flash = ''; reveal = null; grewToday = false;
     screen.querySelectorAll('.dot').forEach(b => b.addEventListener('click', () => {
@@ -569,22 +665,29 @@
       ${paid() ? `<section class="card"><h2>Pattern Letter</h2>${letter}</section>` : `<section class="card"><h2>Pattern Letter</h2><p>Every Sunday, Flow sums up your week in plain words and suggests one small experiment.</p><button class="ghost" data-go="plans">See Flow</button></section>`}`;
   }
 
+  let pantryFilter = 'All';
   function pantry() {
     const made = new Set(S.made), luteal = C.recipes.filter(r => r.phase === 'Luteal' && made.has(r.id)).length;
+    const chips = ['All', 'Menstrual', 'Follicular', 'Ovulatory', 'Luteal', 'Any phase'];
+    const show = C.recipes.filter(r => pantryFilter === 'All' || r.phase === pantryFilter);
+    const locked = C.lockedRecipes.filter(r => pantryFilter === 'All' || r.phase === pantryFilter);
+    const tile = r => `<div class="ptile" style="--dish:${PHASE_COLOR[r.phase] || '#A89886'}"><button class="pt-open" data-recipe="${r.id}" aria-label="${esc(r.name)}, ${esc(r.phase)}, about ${r.cal} calories${made.has(r.id) ? ', made' : ''}"><span class="pt-img"><img src="art/recipes/${r.id}.webp" alt="" loading="lazy" decoding="async"></span><span class="pt-text"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · ${r.cal} cal</span></span>${made.has(r.id) ? '<span class="madebadge">Made ✓</span>' : ''}</button>${saveBtn('r:' + r.id, 'on-img')}</div>`;
+    const ltile = r => `<div class="ptile locked" style="--dish:${PHASE_COLOR[r.phase]}"><button class="pt-open" data-go="${paid() ? '' : 'plans'}" ${paid() ? 'disabled' : ''}><span class="pt-img">${dish(r, 120).replace(/^<span class="dish"[^>]*>/, '').replace(/<\/span>$/, '')}</span><span class="pt-text"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)}</span></span><span class="madebadge lockb">${paid() ? 'Soon' : 'Flow'}</span></button></div>`;
     screen.innerHTML = `
       <h1>Recipe Pantry</h1>
       <p>You've made ${made.size} of ${C.recipes.length} starter recipes.${made.size ? ' Each one you make fills a jar on your shelf.' : ' Tap one to start.'}</p>
       ${made.size >= 3 ? `<p class="note">Badge earned: Three recipes in. ${luteal >= 2 ? 'And a Luteal comfort cook.' : ''}</p>` : ''}
-      ${C.recipes.map(r => `<button class="recipe" data-recipe="${r.id}">${dish(r, 56)}<span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)} · about ${r.cal} cal</span></span><span class="go">${made.has(r.id) ? 'Made ✓' : 'View'} ›</span></button>`).join('')}
-      <h2 style="margin-top:8px">${paid() ? 'Coming to the full library' : 'In the full library'}</h2>
-      ${C.lockedRecipes.map(r => `<button class="recipe" data-go="${paid() ? '' : 'plans'}" ${paid() ? 'disabled' : ''}><span class="locked-dish">${dish(r, 56)}</span><span style="flex:1"><h3>${esc(r.name)}</h3><span class="quiet">${esc(r.phase)}</span></span><span class="label">${paid() ? 'Soon' : 'Flow'}</span></button>`).join('')}
+      <div class="chips" role="group" aria-label="Filter by phase">${chips.map(c => `<button class="chip" data-filter="${c}" aria-pressed="${pantryFilter === c}" ${c !== 'All' && c !== 'Any phase' ? `style="--c:${PHASE_COLOR[c]}"` : ''}>${c}</button>`).join('')}</div>
+      <div class="pgrid">${show.map(tile).join('')}${locked.map(ltile).join('')}</div>
+      ${!show.length && !locked.length ? '<p class="quiet">No recipes for this phase yet.</p>' : ''}
+      ${locked.length && !paid() ? '<p class="quiet">Recipes marked Flow open with the full library.</p>' : ''}
       <p class="label">Calories are approximate. Recipes are general meal inspiration, not treatment.</p>`;
   }
 
   function recipeSheet(id) {
     const r = C.recipes.find(x => x.id === id); if (!r) return;
     const made = S.made.includes(id);
-    openSheet(`<div class="row" style="justify-content:flex-start;gap:12px">${dish(r, 96)}<span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span></div>
+    openSheet(`<div class="row" style="justify-content:flex-start;gap:12px">${dish(r, 96)}<span class="pill" style="background:${PHASE_COLOR[r.phase]}">${esc(r.phase)}</span><span class="acts" style="margin-left:auto">${saveBtn('r:' + r.id)}${shareBtn('r:' + r.id)}</span></div>
       <h2>${esc(r.name)}</h2><p class="quiet">About ${r.cal} cal per serving · ${r.mins} min</p>
       <h3>You need</h3><ul class="clean">${r.ingredients.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
       <h3>Method</h3><ol style="margin:0;padding-left:20px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -611,6 +714,7 @@
     const p = S.profile;
     screen.innerHTML = `
       <h1>You</h1>
+      ${collectionsHtml()}
       <section class="card"><div class="row"><h2>Your plan</h2><span class="quiet">${paid() ? 'Flow (preview)' : 'Seed, free'}</span></div><button class="primary" data-go="plans">See plans</button></section>
       <section class="card"><h2>Your rhythm</h2><p>${p.mode === 'rhythm' ? 'Rhythm mode, a 28-day loop' : `Cycle mode, about ${p.length} days`}, started ${esc(Cy.parse(p.start).toLocaleDateString())}.</p><button class="ghost" data-edit>Edit</button></section>
       <section class="card"><h2>Your data stays here</h2><p>Check-ins, notes and cycle dates are stored only on this device. Export a copy to move phones or keep a backup.</p>
@@ -655,6 +759,12 @@
   tabs.addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
   document.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.save) { saveSheet(t.dataset.save); return; }
+    if (t.dataset.saveTo) { doSave(t.dataset.k, t.dataset.saveTo, t); return; }
+    if (t.dataset.unsave) { const S2 = sv(); S2.items = S2.items.filter(x => x.k !== t.dataset.unsave); persist(); sheet.close(); toast('Removed'); render(); return; }
+    if (t.dataset.share) { shareCard(t.dataset.share); return; }
+    if (t.dataset.col) { colSheet(t.dataset.col); return; }
+    if (t.dataset.filter) { pantryFilter = t.dataset.filter; render(); return; }
     if (t.dataset.go) { if (sheet.open) sheet.close(); go(t.dataset.go); }
     else if (t.dataset.recipe) recipeSheet(t.dataset.recipe);
     else if (t.dataset.made) {
@@ -702,6 +812,10 @@
     else if (t.hasAttribute('data-wipe-yes')) { await Store.wipe(); S = Store.blank(); sheet.close(); tab = 'today'; render(); }
   });
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener('submit', e => {
+    const f = e.target.closest('form.newcol'); if (!f) return;
+    e.preventDefault(); const name = f.querySelector('input').value; if (name.trim()) doSave(f.dataset.k, name, f.querySelector('button'));
+  });
 
   Store.load().then(s => { S = s; render(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
