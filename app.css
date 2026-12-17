@@ -339,14 +339,14 @@ nav button[aria-current=page] svg{translate:0 -1px}
 /* ---------- Luxe pass: quiet atelier ----------
    Restraint over decoration: one display serif, small tracked labels,
    hairlines instead of soft drop shadows, squarer controls, more air. */
-:root{--display:'Cormorant Garamond',Lora,Georgia,serif;--hair:rgba(62,52,43,.12);--r:10px;
+:root{--display:'Cormorant Garamond',Lora,Georgia,serif;--title:Montserrat,Poppins,sans-serif;--hair:rgba(62,52,43,.12);--r:10px;
   --shadow-1:0 0 0 1px var(--hair);--shadow-2:0 0 0 1px rgba(62,52,43,.18),0 10px 30px -14px rgba(62,52,43,.18)}
 body{font-size:16px;line-height:1.6}
 main{gap:22px;padding-left:22px;padding-right:22px}
-h1{font:500 40px/1.02 var(--display);letter-spacing:-.01em}
-h2{font:600 24px/1.15 var(--display);letter-spacing:0}
+h1{font:500 31px/1.12 var(--title);letter-spacing:.01em}
+h2{font:500 20px/1.25 var(--title);letter-spacing:.005em}
 h3{font:600 15px/1.35 Lora,Georgia,serif}
-.sky h1{font-size:44px}
+.sky h1{font-size:32px}
 .label,.sky-label,.lens+.quiet{font:500 11px/1.4 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--quiet)}
 .pill{font:500 10.5px Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;border-radius:2px}
 button{border-radius:var(--r);font:500 13px Poppins,sans-serif;letter-spacing:.1em;text-transform:uppercase}
@@ -374,7 +374,7 @@ button{border-radius:var(--r);font:500 13px Poppins,sans-serif;letter-spacing:.1
 .pt-text{padding:10px 2px 4px}
 .madebadge,.savebtn.on-img{box-shadow:none}
 .madebadge{font:500 10px Poppins,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-radius:2px}
-.board-tile b{font:600 17px var(--display)}
+.board-tile b{font:500 15px var(--title)}
 nav{background:rgba(247,241,230,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--hair)}
 nav button{font:500 9.5px Poppins,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-radius:0}
 nav button[aria-current=page]{background:transparent;color:var(--sage)}
@@ -415,7 +415,7 @@ nav svg{stroke-width:1.4}nav button[aria-current=page] svg{stroke-width:1.7}
 .scorebar{display:grid;grid-template-columns:auto 1fr auto auto;align-items:baseline;gap:8px 12px;padding:10px 2px;box-shadow:inset 0 1px 0 var(--hair),inset 0 -1px 0 var(--hair)}
 .scorebar strong{font:500 26px var(--display);font-variant-numeric:tabular-nums;color:var(--ink)}
 .bigscore{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0 6px;text-align:center}
-.bigscore strong{font:500 56px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink)}
+.bigscore strong{font:500 46px/1 var(--title);font-variant-numeric:tabular-nums;color:var(--ink)}
 .bigscore span{font:500 11px Poppins,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--quiet)}
 .share-row{display:flex;gap:8px;align-items:stretch}.share-row .primary{flex:1}
 .iconbtn.boxed{width:48px;min-height:44px;border-radius:var(--r);box-shadow:inset 0 0 0 1px rgba(62,52,43,.28)}
@@ -499,15 +499,15 @@ html[data-dir=back]{--vt:-1}
 /* Circle space */
 .circle-card{background:linear-gradient(160deg,#FFFCF7,#F3ECF6)}
 .circle-card .cx{border-top:1px solid var(--hair);padding-top:12px;display:flex;flex-direction:column;gap:6px}
-.circle-card h3{font:600 18px var(--display);margin:0}
+.circle-card h3{font:500 16px var(--title);margin:0}
 
 /* Printable pages: only the print view goes to paper */
 #print{display:none}
 @media print{
   body.printing>*:not(#print){display:none!important}
   body.printing #print{display:block;color:#2A1F14;font:12pt/1.45 Lora,Georgia,serif;padding:0}
-  #print h1{font:600 26pt 'Cormorant Garamond',Georgia,serif;margin:4pt 0}
-  #print h2{font:600 15pt 'Cormorant Garamond',Georgia,serif;margin:12pt 0 4pt}
+  #print h1{font:500 22pt Montserrat,sans-serif;margin:4pt 0}
+  #print h2{font:500 13pt Montserrat,sans-serif;margin:12pt 0 4pt}
   #print .pl{font:500 8pt Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#6B5F52}
   #print img{width:60%;max-height:3in;object-fit:cover;border-radius:6pt;display:block;margin:8pt 0}
   #print table{width:100%;border-collapse:collapse;margin:8pt 0}

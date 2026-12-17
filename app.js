@@ -235,13 +235,13 @@
     x.textAlign = 'center';
     if (it.type === 'r') {
       const im = await loadImg(`art/recipes/${it.r.id}.webp`); if (im) { x.save(); x.beginPath(); x.roundRect(W / 2 - 320, 150, 640, 640, 24); x.clip(); x.drawImage(im, W / 2 - 320, 150, 640, 640); x.restore(); }
-      x.fillStyle = ink; x.font = '500 84px "Cormorant Garamond", Georgia, serif';
+      x.fillStyle = ink; x.font = '500 66px Montserrat, sans-serif';
       wrap(x, it.title, 880).forEach((l, i) => x.fillText(l, W / 2, 890 + i * 90));
       x.fillStyle = '#6B5F52'; x.font = '40px Lora, Georgia, serif'; x.fillText(`${it.r.phase} · about ${it.r.cal} cal · ${it.r.mins} min`, W / 2, 1080);
     } else if (it.type === 's') {
       x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
       x.fillStyle = teal; x.font = '500 30px Poppins, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 420);
-      x.fillStyle = ink; x.font = '500 190px "Cormorant Garamond", Georgia, serif'; x.fillText(fmt(it.score), W / 2, 700);
+      x.fillStyle = ink; x.font = '500 160px Montserrat, sans-serif'; x.fillText(fmt(it.score), W / 2, 700);
       x.fillStyle = '#6B5F52'; x.font = 'italic 46px "Cormorant Garamond", Georgia, serif'; x.fillText('points, at my own pace', W / 2, 800);
     } else {
       x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
