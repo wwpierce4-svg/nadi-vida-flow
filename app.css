@@ -335,3 +335,65 @@ nav button[aria-current=page] svg{translate:0 -1px}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 .chips .chip{flex:0 0 auto;white-space:nowrap;width:auto}
 .chips{flex:none}
+
+/* ---------- Luxe pass: quiet atelier ----------
+   Restraint over decoration: one display serif, small tracked labels,
+   hairlines instead of soft drop shadows, squarer controls, more air. */
+:root{--display:'Cormorant Garamond',Lora,Georgia,serif;--hair:rgba(62,52,43,.12);--r:10px;
+  --shadow-1:0 0 0 1px var(--hair);--shadow-2:0 0 0 1px rgba(62,52,43,.18),0 10px 30px -14px rgba(62,52,43,.18)}
+body{font-size:16px;line-height:1.6}
+main{gap:22px;padding-left:22px;padding-right:22px}
+h1{font:500 40px/1.02 var(--display);letter-spacing:-.01em}
+h2{font:600 24px/1.15 var(--display);letter-spacing:0}
+h3{font:600 15px/1.35 Lora,Georgia,serif}
+.sky h1{font-size:44px}
+.label,.sky-label,.lens+.quiet{font:500 11px/1.4 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--quiet)}
+.pill{font:500 10.5px Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;border-radius:2px}
+button{border-radius:var(--r);font:500 13px Poppins,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.primary,.accent{box-shadow:none}
+.primary:hover{background:#355F59}
+.ghost{border:1px solid rgba(62,52,43,.28);color:var(--ink)}
+.card{border-radius:var(--r);padding:22px;gap:14px}
+.card,.recipe,.gamecard,.kind,.goal,.moves,.deckbtn,.board,.tier{box-shadow:var(--shadow-1)}
+.tier.main{box-shadow:0 0 0 1px var(--sage),var(--shadow-2)}
+.recipe,.deckbtn,.gamecard,.kind,.answer,.colpick,.note,.fact,.rcard,.dish,.pt-open,.mosaic,.gc-art,.garden svg{border-radius:var(--r)}
+.dish{border-radius:50%}
+.recipe,.deckbtn,.gamecard,.kind,.answer,.colpick,.chip,.board-tile,.pt-open,.toggle button,.dot{text-transform:none;letter-spacing:0}
+.recipe h3,.deckbtn b{font:600 15px Lora,Georgia,serif}
+.fact{background:transparent;box-shadow:inset 0 1px 0 var(--hair),inset 0 -1px 0 var(--hair);border-radius:0;padding:20px 2px}
+.fact p:not(.label){font:italic 500 21px/1.4 var(--display)}
+.note{background:transparent;box-shadow:inset 2px 0 0 var(--sage);border-radius:0;padding:4px 0 4px 14px;font-style:italic}
+.dot{border-radius:50%;width:44px;border-color:rgba(62,52,43,.2);font:500 18px var(--display)}
+.chip{box-shadow:none;border:1px solid rgba(62,52,43,.22);background:transparent;border-radius:999px;font:500 11px Poppins,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.chip[aria-pressed=true]{border-color:transparent}
+.toggle{border-radius:var(--r);background:transparent;box-shadow:inset 0 0 0 1px var(--hair)}
+.toggle button{border-radius:calc(var(--r) - 3px)}
+.pt-text h3{font:600 14.5px/1.3 Lora,Georgia,serif}
+.pt-open{box-shadow:none;background:transparent}
+.pt-img{border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--hair)}
+.pt-text{padding:10px 2px 4px}
+.madebadge,.savebtn.on-img{box-shadow:none}
+.madebadge{font:500 10px Poppins,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-radius:2px}
+.board-tile b{font:600 17px var(--display)}
+nav{background:rgba(247,241,230,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--hair)}
+nav button{font:500 9.5px Poppins,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-radius:0}
+nav button[aria-current=page]{background:transparent;color:var(--sage)}
+nav button[aria-current=page]::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--sage);margin-top:2px}
+nav svg{stroke-width:1.4}nav button[aria-current=page] svg{stroke-width:1.7}
+.sky{border-radius:0 0 var(--r) var(--r)}
+.sky-text .pill{background:rgba(255,252,247,.8)!important;color:var(--ink)}
+.toast{border-radius:var(--r);font:500 12px Poppins,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+@media (max-width:599px){dialog{border-radius:16px 16px 0 0}}
+@media (min-width:600px){main.today .sky{border-radius:var(--r)}}
+/* editorial photography: full-bleed crops, no cut-out shadows */
+.dish{background:var(--sand);overflow:hidden}
+.dish img{width:100%;height:100%;object-fit:cover;filter:none}
+.pt-img{background:var(--sand);overflow:hidden}
+.pt-img img{width:100%;height:100%;object-fit:cover;filter:none;transition:scale .9s cubic-bezier(.16,1,.3,1)}
+@media (hover:hover){.pt-open:hover .pt-img img{scale:1.04}}
+.ptile.locked .pt-img img{opacity:.72;filter:grayscale(.35)}
+.mosaic img{width:100%;height:100%;object-fit:cover}
+.locked-dish{opacity:.75;filter:grayscale(.35)}
+.sky::after{display:none}
+.sky::before{background:linear-gradient(90deg,rgba(247,241,230,.55),rgba(247,241,230,.1) 60%,rgba(247,241,230,0))}
+.btnlink{border-radius:var(--r);font:500 13px Poppins,sans-serif;letter-spacing:.1em;text-transform:uppercase}

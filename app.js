@@ -212,18 +212,18 @@
     if (bg) { const h = W * bg.height / bg.width; x.globalAlpha = .9; x.drawImage(bg, 0, 0, W, h); x.globalAlpha = 1; const g = x.createLinearGradient(0, h * .45, 0, h); g.addColorStop(0, 'rgba(247,241,230,0)'); g.addColorStop(1, '#F7F1E6'); x.fillStyle = g; x.fillRect(0, 0, W, h + 2); }
     x.textAlign = 'center';
     if (it.type === 'r') {
-      const im = await loadImg(`art/recipes/${it.r.id}.webp`); if (im) x.drawImage(im, W / 2 - 300, 170, 600, 600);
-      x.fillStyle = ink; x.font = '600 66px Poppins, sans-serif';
-      wrap(x, it.title, 880).forEach((l, i) => x.fillText(l, W / 2, 880 + i * 80));
+      const im = await loadImg(`art/recipes/${it.r.id}.webp`); if (im) { x.save(); x.beginPath(); x.roundRect(W / 2 - 320, 150, 640, 640, 24); x.clip(); x.drawImage(im, W / 2 - 320, 150, 640, 640); x.restore(); }
+      x.fillStyle = ink; x.font = '500 84px "Cormorant Garamond", Georgia, serif';
+      wrap(x, it.title, 880).forEach((l, i) => x.fillText(l, W / 2, 890 + i * 90));
       x.fillStyle = '#6B5F52'; x.font = '40px Lora, Georgia, serif'; x.fillText(`${it.r.phase} · about ${it.r.cal} cal · ${it.r.mins} min`, W / 2, 1080);
     } else {
       x.fillStyle = 'rgba(255,252,247,.94)'; x.beginPath(); x.roundRect(90, 300, 900, 760, 48); x.fill();
       x.fillStyle = teal; x.font = '600 34px Poppins, sans-serif'; x.fillText(it.label.toUpperCase(), W / 2, 400);
-      x.fillStyle = ink; x.font = '500 62px Lora, Georgia, serif';
+      x.fillStyle = ink; x.font = 'italic 500 68px "Cormorant Garamond", Georgia, serif';
       const lines = wrap(x, it.title, 760), top = 680 - (lines.length - 1) * 42;
       lines.forEach((l, i) => x.fillText(l, W / 2, top + i * 84));
     }
-    x.fillStyle = teal; x.font = '600 38px Poppins, sans-serif'; x.fillText('Nadi Vida Flow', W / 2, 1220);
+    x.fillStyle = teal; x.font = '500 30px Poppins, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '8px'; x.fillText('NADI VIDA FLOW', W / 2, 1220); if ('letterSpacing' in x) x.letterSpacing = '0px';
     x.fillStyle = '#6B5F52'; x.font = 'italic 32px Lora, Georgia, serif'; x.fillText('Whole food. Whole cycle. Whole self.', W / 2, 1272);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     const file = new File([blob], `nadi-vida-${k.replace(':', '-')}.png`, { type: 'image/png' });
