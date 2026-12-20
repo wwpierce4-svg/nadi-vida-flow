@@ -1169,13 +1169,22 @@
         <label class="ghost filebtn">Import a backup<input type="file" id="import" accept="application/json,.json" class="sr-only"></label>
         <button class="ghost" data-wipe style="color:var(--terra)">Delete everything</button></section>
       <section class="card">${supportHtml()}</section>
+      ${installHint()}
       <img class="brandmark" src="art/logo-mark.webp" alt="" width="360" height="200">
-      <p class="label" style="text-align:center">Nadi Vida Flow pilot · Content is general wellness education, not medical advice.</p>`;
+      <p class="label" style="text-align:center">Nadi Vida Flow pilot · build ${BUILD} · Content is general wellness education, not medical advice.</p>`;
     $('#import').addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
       try { S = Store.validate(JSON.parse(await f.text())); await persist(); flash = 'Backup imported.'; go('today'); }
       catch (err) { openSheet(`<h2>Couldn't import</h2><p>${esc(err.message)}</p>`); }
     });
+  }
+
+  const BUILD = '2026-12-20';
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function installHint() {
+    if (standalone()) return '';
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    return `<section class="card"><h2>Put it on your home screen</h2><p>${ios ? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In Chrome, open the menu (three dots), then <b>Add to Home screen</b> or <b>Install app</b>.'} It opens full screen like an app and works offline.</p></section>`;
   }
 
   // ---------- Circle ----------
