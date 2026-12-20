@@ -33,13 +33,17 @@ window.NVStore = (() => {
     try { await idb('readwrite', s => s.put(state, KEY)); }
     catch { try { localStorage.setItem(DB, JSON.stringify(state)); } catch { /* storage unavailable */ } }
   }
+  // Glow portraits are kept as separate image records so the main state stays small.
+  async function putImg(id, blob) { try { await idb('readwrite', s => s.put(blob, 'img:' + id)); return true; } catch { return false; } }
+  async function getImg(id) { try { return await idb('readonly', s => s.get('img:' + id)); } catch { return null; } }
+  async function delImg(id) { try { await idb('readwrite', s => s.delete('img:' + id)); } catch { /* ignore */ } }
   async function wipe() {
-    try { await idb('readwrite', s => s.delete(KEY)); } catch { /* ignore */ }
+    try { await idb('readwrite', s => s.clear()); } catch { /* ignore */ }
     try { localStorage.removeItem(DB); } catch { /* ignore */ }
   }
   function validate(obj) {
     if (!obj || typeof obj !== 'object' || typeof obj.checkins !== 'object') throw new Error('This file is not a Nadi Vida Flow export.');
     return Object.assign(blank(), obj);
   }
-  return { load, save, wipe, blank, validate };
+  return { load, save, wipe, blank, validate, putImg, getImg, delImg };
 })();

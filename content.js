@@ -176,6 +176,38 @@ window.NV_CONTENT = {
     ],
     dailyNotes: 3
   },
+  // Glow Portrait: colors are chosen by the member (prefilled from her check-in and phase).
+  // They are reflection prompts, not readings: the camera does not measure anything.
+  glow: {
+    colors: [
+      { id: 'rosewood', name: 'Rosewood', word: 'Tender', hex: '#D98C86', meaning: 'Softness, rest and care. A color for days when gentleness is the wise choice.', ask: 'What would feel kind to you in the next hour?', option: 'Leave one thing undone on purpose today.' },
+      { id: 'ember', name: 'Ember', word: 'Driven', hex: '#E0875A', meaning: 'Warmth and momentum. A color for wanting to start, move or say yes.', ask: 'Where do you want to put this warmth first?', option: 'Pick the one task that would feel good to finish.' },
+      { id: 'honey', name: 'Honey', word: 'Bright', hex: '#EDB95C', meaning: 'Lightness, play and easy company. A color for reaching outward.', ask: 'Who would you like to share something good with?', option: 'Send one message you have been meaning to send.' },
+      { id: 'sage', name: 'Sage', word: 'Steady', hex: '#98BE8C', meaning: 'Steadiness and slow growth. A color for tending what is already in motion.', ask: 'What small routine is holding you up right now?', option: 'Do the next small step, then stop.' },
+      { id: 'lagoon', name: 'Lagoon', word: 'Clear', hex: '#5EAAA6', meaning: 'Clarity and calm focus. A color for sorting, deciding and seeing plainly.', ask: 'What do you already know that you have not said out loud?', option: 'Write down the one decision you are ready to make.' },
+      { id: 'tide', name: 'Tide', word: 'Open', hex: '#7099CC', meaning: 'Honest words and open listening. A color for conversations.', ask: 'What would you say if you said it simply?', option: 'Say one true thing, kindly.' },
+      { id: 'lavender', name: 'Lavender', word: 'Dreamy', hex: '#B09ED4', meaning: 'Imagination and wandering thought. A color for ideas that are not ready yet.', ask: 'What are you daydreaming about lately?', option: 'Give an idea ten unhurried minutes on paper.' },
+      { id: 'plum', name: 'Plum', word: 'Inward', hex: '#956FA6', meaning: 'Depth and turning inward. A color for noticing what sits underneath.', ask: 'What are you feeling that you have been too busy to name?', option: 'Take five quiet minutes with no input.' },
+      { id: 'pearl', name: 'Pearl', word: 'Quiet', hex: '#EFE6D6', meaning: 'Space and a blank page. A color for pausing before the next thing.', ask: 'What could you make room for by doing less?', option: 'Clear one small surface, on your desk or in your day.' }
+    ],
+    // Where each color sits on the portrait, and the question that position asks.
+    places: [
+      { id: 'crown', name: 'Around you', line: 'What is here with you today' },
+      { id: 'left', name: 'Left side', line: 'What you are setting down' },
+      { id: 'right', name: 'Right side', line: 'What you are reaching for' }
+    ],
+    phaseColor: { Menstrual: 'rosewood', Follicular: 'sage', Ovulatory: 'honey', Luteal: 'plum', 'Week 1': 'rosewood', 'Week 2': 'sage', 'Week 3': 'honey', 'Week 4': 'plum' },
+    // From today's check-in: the strongest score suggests what you reach for, the softest what you set down.
+    high: { Energy: 'ember', Mood: 'honey', Focus: 'lagoon', Capacity: 'sage' },
+    low: { Energy: 'pearl', Mood: 'rosewood', Focus: 'lavender', Capacity: 'tide' },
+    honest: 'A glow portrait is a creative reflection, made for fun and for noticing. The colors come from the words you choose and your phase, not from the camera. No app can photograph an aura.',
+    freePerWeek: 3,
+    frames: [
+      { id: 'cream', name: 'Cream film', flow: false },
+      { id: 'gold', name: 'Gold edge', flow: true },
+      { id: 'tint', name: 'Phase tint', flow: true }
+    ]
+  },
   milestones: [
     { at: 3, title: 'First sprouts', text: 'Three check-ins. Your garden has started.' },
     { at: 7, title: 'First bloom', text: 'Seven check-ins. Your first flower has opened.' },
