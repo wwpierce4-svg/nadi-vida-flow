@@ -176,31 +176,32 @@ window.NV_CONTENT = {
     ],
     dailyNotes: 3
   },
-  // Glow Portrait: colors are chosen by the member (prefilled from her check-in and phase).
-  // They are reflection prompts, not readings: the camera does not measure anything.
+  // Aura Flow: aura colors come from the member's check-in, phase and her own choices.
+  // The readings use aura color tradition for reflection; the camera only takes the portrait.
   glow: {
     colors: [
-      { id: 'rosewood', name: 'Rosewood', word: 'Tender', hex: '#D98C86', meaning: 'Softness, rest and care. A color for days when gentleness is the wise choice.', ask: 'What would feel kind to you in the next hour?', option: 'Leave one thing undone on purpose today.' },
-      { id: 'ember', name: 'Ember', word: 'Driven', hex: '#E0875A', meaning: 'Warmth and momentum. A color for wanting to start, move or say yes.', ask: 'Where do you want to put this warmth first?', option: 'Pick the one task that would feel good to finish.' },
-      { id: 'honey', name: 'Honey', word: 'Bright', hex: '#EDB95C', meaning: 'Lightness, play and easy company. A color for reaching outward.', ask: 'Who would you like to share something good with?', option: 'Send one message you have been meaning to send.' },
-      { id: 'sage', name: 'Sage', word: 'Steady', hex: '#98BE8C', meaning: 'Steadiness and slow growth. A color for tending what is already in motion.', ask: 'What small routine is holding you up right now?', option: 'Do the next small step, then stop.' },
-      { id: 'lagoon', name: 'Lagoon', word: 'Clear', hex: '#5EAAA6', meaning: 'Clarity and calm focus. A color for sorting, deciding and seeing plainly.', ask: 'What do you already know that you have not said out loud?', option: 'Write down the one decision you are ready to make.' },
-      { id: 'tide', name: 'Tide', word: 'Open', hex: '#7099CC', meaning: 'Honest words and open listening. A color for conversations.', ask: 'What would you say if you said it simply?', option: 'Say one true thing, kindly.' },
-      { id: 'lavender', name: 'Lavender', word: 'Dreamy', hex: '#B09ED4', meaning: 'Imagination and wandering thought. A color for ideas that are not ready yet.', ask: 'What are you daydreaming about lately?', option: 'Give an idea ten unhurried minutes on paper.' },
-      { id: 'plum', name: 'Plum', word: 'Inward', hex: '#956FA6', meaning: 'Depth and turning inward. A color for noticing what sits underneath.', ask: 'What are you feeling that you have been too busy to name?', option: 'Take five quiet minutes with no input.' },
-      { id: 'pearl', name: 'Pearl', word: 'Quiet', hex: '#EFE6D6', meaning: 'Space and a blank page. A color for pausing before the next thing.', ask: 'What could you make room for by doing less?', option: 'Clear one small surface, on your desk or in your day.' }
+      { id: 'rosewood', name: 'Rosewood', word: 'Tender', hex: '#D98C86', meaning: 'Softness, rest and care. A color for days when gentleness is the wise choice.', ask: 'What would feel kind to you in the next hour?', option: 'Leave one thing undone on purpose today.', aura: 'In aura color tradition, rosewood is the color of a soft, caring heart. It often shows up when you are giving a lot or need some of that care back.', gift: "You notice what people need, and you're good at making things feel safe.", care: 'Let some of the care you give flow back to you today.' },
+      { id: 'ember', name: 'Ember', word: 'Driven', hex: '#E0875A', meaning: 'Warmth and momentum. A color for wanting to start, move or say yes.', ask: 'Where do you want to put this warmth first?', option: 'Pick the one task that would feel good to finish.', aura: 'Ember is a warm, active color in aura tradition, linked with drive, courage and getting things moving.', gift: 'You can turn an idea into a first step quickly.', care: 'Pace the fire, so it warms you without burning you out.' },
+      { id: 'honey', name: 'Honey', word: 'Bright', hex: '#EDB95C', meaning: 'Lightness, play and easy company. A color for reaching outward.', ask: 'Who would you like to share something good with?', option: 'Send one message you have been meaning to send.', aura: 'Honey gold is a sunny color in aura tradition, linked with joy, confidence and easy connection.', gift: 'Your lightness lifts the people around you.', care: 'Make room for play, not only for tasks.' },
+      { id: 'sage', name: 'Sage', word: 'Steady', hex: '#98BE8C', meaning: 'Steadiness and slow growth. A color for tending what is already in motion.', ask: 'What small routine is holding you up right now?', option: 'Do the next small step, then stop.', aura: 'Sage green is a grounded color in aura tradition, linked with growth, balance and steady care.', gift: 'You keep things growing with patient, small steps.', care: 'Trust slow progress. It still counts.' },
+      { id: 'lagoon', name: 'Lagoon', word: 'Clear', hex: '#5EAAA6', meaning: 'Clarity and calm focus. A color for sorting, deciding and seeing plainly.', ask: 'What do you already know that you have not said out loud?', option: 'Write down the one decision you are ready to make.', aura: 'Lagoon teal is a calm, clear color in aura tradition, linked with focus, insight and seeing things as they are.', gift: 'You can cut through noise and find the next clear step.', care: 'Protect some quiet time so that clarity has space.' },
+      { id: 'tide', name: 'Tide', word: 'Open', hex: '#7099CC', meaning: 'Honest words and open listening. A color for conversations.', ask: 'What would you say if you said it simply?', option: 'Say one true thing, kindly.', aura: 'Tide blue is a communicating color in aura tradition, linked with honesty, expression and listening.', gift: 'Your words land when they are simple and true.', care: 'Say what you mean, and leave space to hear back.' },
+      { id: 'lavender', name: 'Lavender', word: 'Dreamy', hex: '#B09ED4', meaning: 'Imagination and wandering thought. A color for ideas that are not ready yet.', ask: 'What are you daydreaming about lately?', option: 'Give an idea ten unhurried minutes on paper.', aura: 'Lavender is a dreaming color in aura tradition, linked with imagination, intuition and creative ideas.', gift: 'You see possibilities before others do.', care: 'Write the ideas down before they drift off.' },
+      { id: 'plum', name: 'Plum', word: 'Inward', hex: '#956FA6', meaning: 'Depth and turning inward. A color for noticing what sits underneath.', ask: 'What are you feeling that you have been too busy to name?', option: 'Take five quiet minutes with no input.', aura: 'Plum is a deep color in aura tradition, linked with reflection, inner wisdom and turning inward.', gift: 'You understand things at a deeper level when you give them time.', care: 'Let yourself go quiet without calling it falling behind.' },
+      { id: 'pearl', name: 'Pearl', word: 'Quiet', hex: '#EFE6D6', meaning: 'Space and a blank page. A color for pausing before the next thing.', ask: 'What could you make room for by doing less?', option: 'Clear one small surface, on your desk or in your day.', aura: 'Pearl is a light, open color in aura tradition, linked with new beginnings, space and a clean slate.', gift: 'You can start fresh without carrying everything with you.', care: 'Clear a little space before you fill it again.' }
     ],
     // Where each color sits on the portrait, and the question that position asks.
     places: [
-      { id: 'crown', name: 'Around you', line: 'What is here with you today' },
-      { id: 'left', name: 'Left side', line: 'What you are setting down' },
-      { id: 'right', name: 'Right side', line: 'What you are reaching for' }
+      { id: 'crown', name: 'Your crown', line: 'The energy around you today' },
+      { id: 'left', name: 'Your left side', line: 'What you are releasing' },
+      { id: 'right', name: 'Your right side', line: 'What you are moving toward' }
     ],
     phaseColor: { Menstrual: 'rosewood', Follicular: 'sage', Ovulatory: 'honey', Luteal: 'plum', 'Week 1': 'rosewood', 'Week 2': 'sage', 'Week 3': 'honey', 'Week 4': 'plum' },
     // From today's check-in: the strongest score suggests what you reach for, the softest what you set down.
     high: { Energy: 'ember', Mood: 'honey', Focus: 'lagoon', Capacity: 'sage' },
     low: { Energy: 'pearl', Mood: 'rosewood', Focus: 'lavender', Capacity: 'tide' },
-    honest: 'A glow portrait is a creative reflection, made for fun and for noticing. The colors come from the words you choose and your phase, not from the camera. No app can photograph an aura.',
+    honest: 'Aura Flow is for reflection and fun. Your aura colors are read from your check-in, your phase and your choices; the camera takes the portrait. It is not a medical or scientific reading.',
+    phaseNote: { Menstrual: 'In your menstrual days, an aura like this often asks for rest and fewer demands.', Follicular: 'In your follicular days, an aura like this often leans toward fresh starts and new plans.', Ovulatory: 'In your ovulatory days, an aura like this often reaches outward, toward people and conversation.', Luteal: 'In your luteal days, an aura like this often turns inward, toward finishing and sorting.' },
     freePerWeek: 3,
     frames: [
       { id: 'cream', name: 'Cream film', flow: false },

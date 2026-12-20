@@ -1,4 +1,4 @@
-// Glow Portrait renderer. Draws a photo (or a soft silhouette) inside an instant-film frame
+// Aura Flow portrait renderer. Draws a photo (or a soft silhouette) inside an instant-film frame
 // with layered color light around it. Everything happens in a canvas on this device.
 // The colors are passed in by the app; nothing here looks at the photo to choose them.
 window.NVGlow = (() => {
@@ -95,7 +95,7 @@ window.NVGlow = (() => {
     x.fillText(line.length > 52 ? line.slice(0, 50) + '…”' : line, W / 2, by + 70);
     x.fillStyle = '#006878'; x.font = '500 22px Montserrat, sans-serif';
     if ('letterSpacing' in x) x.letterSpacing = '6px';
-    x.fillText(opts.note ? `${opts.date.toUpperCase()}${opts.phase ? ' · ' + opts.phase.toUpperCase() : ''}` : 'NADI VIDA FLOW · GLOW PORTRAIT', W / 2, by + 128);
+    x.fillText(opts.note ? `${opts.date.toUpperCase()}${opts.phase ? ' · ' + opts.phase.toUpperCase() : ''}` : 'NADI VIDA · AURA FLOW', W / 2, by + 128);
     if ('letterSpacing' in x) x.letterSpacing = '0px';
     return cv;
   }

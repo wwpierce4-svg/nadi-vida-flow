@@ -662,7 +662,7 @@
       <div><p class="label">Play</p><h1>Games</h1></div>
       <button class="gamecard glowcard" data-view="glow">
         <span class="gc-art">${glowArt()}</span>
-        <span class="gc-text"><strong>Glow Portrait</strong><span>Three colors for how today feels, developed like instant film. ${gstate().items.length ? gstate().items.length + ' in your album' : 'New'}</span></span>
+        <span class="gc-text"><strong>Aura Flow</strong><span>Capture your aura portrait and see what your colors mean for you. ${gstate().items.length ? gstate().items.length + ' in your album' : 'New'}</span></span>
       </button>
       <button class="gamecard" data-view="path">
         <span class="gc-art photo"><img src="art/basket.webp" alt="" width="76" height="76"></span>
@@ -681,7 +681,7 @@
   }
 
 
-  // ---------- Glow Portrait (all on this device) ----------
+  // ---------- Aura Flow (all on this device) ----------
   const GW = C.glow, GL = window.NVGlow;
   const gcol = id => GW.colors.find(c => c.id === id) || GW.colors[0];
   const gstate = () => (S.glow = S.glow || { items: [], week: {} });
@@ -711,20 +711,20 @@
     st.items.forEach(it => it.colors.forEach(c => { const k = it.phase || 'Any'; (byPhase[k] = byPhase[k] || {})[c] = (byPhase[k][c] || 0) + 1; }));
     screen.innerHTML = `
       <button class="back" data-view="hub">‹ Play</button>
-      <div><p class="label">Glow Portrait</p><h1>Your colors today</h1></div>
+      <div><p class="label">Aura Flow</p><h1>Your aura today</h1></div>
       <section class="card glow-intro">
         ${glowArt()}
-        <p>Choose three colors for how today feels, take a photo, and watch it develop like instant film. Each color comes with a question to sit with.</p>
-        <button class="primary" data-glow="start" ${left ? '' : 'disabled'}>Make a glow portrait</button>
-        <p class="quiet">${left === Infinity ? 'Unlimited with your plan.' : left ? `${left} of ${GW.freePerWeek} free portraits left this week.` : `You've made this week's ${GW.freePerWeek} free portraits. More open on Monday, or any time with Flow.`}</p>
+        <p>Capture your aura portrait, watch it develop like instant film, and get a reading of what your aura colors mean for you today.</p>
+        <button class="primary" data-glow="start" ${left ? '' : 'disabled'}>Capture my aura</button>
+        <p class="quiet">${left === Infinity ? 'Unlimited with your plan.' : left ? `${left} of ${GW.freePerWeek} free aura portraits left this week.` : `You've made this week's ${GW.freePerWeek} free aura portraits. More open on Monday, or any time with Flow.`}</p>
         ${!left ? '<button class="ghost" data-go="plans">See Flow</button>' : ''}
       </section>
       <section class="card"><div class="row"><h2>Your album</h2><span class="quiet">${st.items.length} on this phone</span></div>
-        ${st.items.length ? `<div class="glow-album">${st.items.map(it => `<button class="gthumb" data-glow-open="${it.id}" aria-label="Portrait from ${esc(it.date)}"><img data-gimg="${it.id}" alt=""><span>${esc(it.date)}</span></button>`).join('')}</div>` : '<p class="quiet">Your portraits will collect here, so you can look back across your cycle.</p>'}
+        ${st.items.length ? `<div class="glow-album">${st.items.map(it => `<button class="gthumb" data-glow-open="${it.id}" aria-label="Portrait from ${esc(it.date)}"><img data-gimg="${it.id}" alt=""><span>${esc(it.date)}</span></button>`).join('')}</div>` : '<p class="quiet">Your aura portraits will collect here, so you can see how your aura shifts across your cycle.</p>'}
       </section>
-      ${Object.keys(byPhase).length ? `<section class="card"><h2>Colors by phase</h2><p class="quiet">The colors you've chosen in each part of your rhythm.</p>
+      ${Object.keys(byPhase).length ? `<section class="card"><h2>Your aura by phase</h2><p class="quiet">The aura colors you've had in each part of your rhythm.</p>
         ${Object.entries(byPhase).map(([ph, cs]) => `<div class="row gphase"><span class="metric">${esc(ph)}</span><span class="gdots">${Object.entries(cs).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<i style="background:${gcol(c).hex}" title="${esc(gcol(c).name)} ${n}"></i>`.repeat(1)).join('')}</span></div>`).join('')}</section>` : ''}
-      <button class="ghost" data-glow="guide">Color guide</button>
+      <button class="ghost" data-glow="guide">Aura color guide</button>
       <p class="note">${esc(GW.honest)} Photos never leave this phone unless you share one.</p>`;
     loadThumbs();
   }
@@ -739,16 +739,16 @@
   function glowMake() {
     const f = GW.frames;
     screen.innerHTML = `
-      <button class="back" data-glow="home">‹ Glow Portrait</button>
-      <div><p class="label">Step 1 of 3</p><h1>Choose your colors</h1></div>
-      <p class="quiet">${gd.fromCheckin ? "We started from today's check-in and your phase. Change any of them." : 'We started from your phase. Change any of them, or check in on Today for suggestions.'}</p>
+      <button class="back" data-glow="home">‹ Aura Flow</button>
+      <div><p class="label">Step 1 of 3</p><h1>Your aura colors</h1></div>
+      <p class="quiet">${gd.fromCheckin ? "Read from today's check-in and your phase. If one doesn't feel like you, change it." : "Read from your phase. Check in on Today for a fuller read, or change any color that doesn't feel like you."}</p>
       ${GW.places.map((pl, i) => `<section class="card gslot"><div class="row"><h2>${esc(pl.name)}</h2><span class="gchip" style="--c:${gcol(gd.picks[i]).hex}">${esc(gcol(gd.picks[i]).name)}</span></div><p class="quiet">${esc(pl.line)}</p>${swatches(i, gd.picks[i])}</section>`).join('')}
       <section class="card"><h2>Frame</h2><div class="toggle" role="group" aria-label="Frame">${f.map(x => `<button data-gframe="${x.id}" aria-pressed="${gd.frame === x.id}">${esc(x.name)}${x.flow && !paid() ? ' · Flow' : ''}</button>`).join('')}</div></section>
       <section class="card"><div><p class="label">Step 2 of 3</p><h2>Your photo</h2></div>
         <label class="primary filebtn">Take a photo<input type="file" accept="image/*" capture="user" class="sr-only" data-gfile></label>
         <label class="ghost filebtn">Choose from my photos<input type="file" accept="image/*" class="sr-only" data-gfile></label>
-        <button class="ghost" data-glow="nophoto">Glow only, no photo</button>
-        <p class="note">The photo is drawn on this phone and only the finished portrait is kept here. Nothing is uploaded.</p></section>`;
+        <button class="ghost" data-glow="nophoto">Aura only, no photo</button>
+        <p class="note">Your aura portrait is made on this phone and kept here. Nothing is uploaded.</p></section>`;
     screen.querySelectorAll('[data-gfile]').forEach(inp => inp.addEventListener('change', async e => {
       const file = e.target.files[0]; if (!file) return;
       gd.img = await GL.fileToImage(file);
@@ -760,11 +760,11 @@
   function glowSettle() {
     screen.innerHTML = `
       <button class="back" data-glow="make">‹ Colors</button>
-      <div><p class="label">Step 3 of 3</p><h1>A pause first</h1></div>
-      <p>Rest a thumb on each circle and take three slow breaths. When you lift them, or after about ten seconds, your portrait starts to develop.</p>
+      <div><p class="label">Step 3 of 3</p><h1>Center yourself</h1></div>
+      <p>Rest a thumb on each circle and take three slow breaths. When you lift them, or after about ten seconds, your aura portrait starts to develop.</p>
       <div class="pads"><button class="pad" data-pad="0" aria-label="Left circle"><i></i></button><p class="breath" aria-live="polite">Hold when you're ready</p><button class="pad" data-pad="1" aria-label="Right circle"><i></i></button></div>
-      <button class="ghost" data-glow="develop">Skip the pause</button>
-      <p class="note">The circles don't measure anything. They're a moment to arrive before the picture.</p>`;
+      <button class="ghost" data-glow="develop">Develop now</button>
+      <p class="note">A centering pause before your portrait. The circles are not a sensor.</p>`;
     const pads = [...screen.querySelectorAll('.pad')], br = screen.querySelector('.breath');
     let held = new Set(), t0 = 0;
     const tick = () => {
@@ -793,16 +793,24 @@
     st.items.unshift({ id: gd.id, at: Date.now(), date: Cy.parse(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), phase: Cy.label(S.profile, d), colors: [...gd.picks], frame: gd.frame, note: '', photo: !!gd.img });
     persist(); gd.fresh = true; gd.busy = false; glowStep = 'result'; render(); screen.scrollTop = 0;
   }
-  function readingHtml(picks) {
-    return picks.map((id, i) => { const c = gcol(id), pl = GW.places[i]; return `<section class="card gread" style="--c:${c.hex}"><p class="label">${esc(pl.name)} · ${esc(pl.line)}</p><h2><i></i>${esc(c.name)} <span class="quiet">${esc(c.word)}</span></h2><p>${esc(c.meaning)}</p><p class="ask">${esc(c.ask)}</p><p class="quiet">One option: ${esc(c.option)}</p></section>`; }).join('');
+  function readingHtml(picks, phase) {
+    const cs = picks.map(gcol), name = S.profile && S.profile.name, ph = WEEK_PHASE[phase] || phase;
+    const warm = cs.filter(c => ['rosewood', 'ember', 'honey'].includes(c.id)).length, cool = cs.filter(c => ['lagoon', 'tide', 'lavender', 'plum'].includes(c.id)).length;
+    const tone = warm >= 2 ? 'Your aura leans warm today: heart-led and ready to connect.' : cool >= 2 ? 'Your aura leans cool today: thoughtful, inward and clear.' : 'Your aura is balanced today, with warm and cool colors side by side.';
+    const summary = `<section class="card ornate aura-sum"><p class="label">Your aura reading</p>
+      <h2>${name ? esc(name) + ', your' : 'Your'} aura glows ${esc(cs[0].name.toLowerCase())}</h2>
+      <p>${esc(cs[0].name)} surrounds you, with ${esc(cs[1].name.toLowerCase())} on your left and ${esc(cs[2].name.toLowerCase())} on your right. ${esc(tone)}</p>
+      ${GW.phaseNote[ph] ? `<p class="quiet">${esc(GW.phaseNote[ph])}</p>` : ''}</section>`;
+    return summary + cs.map((c, i) => { const pl = GW.places[i]; return `<section class="card gread" style="--c:${c.hex}"><p class="label">${esc(pl.name)} · ${esc(pl.line)}</p><h2><i></i>${esc(c.name)} <span class="quiet">${esc(c.word)}</span></h2>
+      <p>${esc(c.aura)}</p><p><b>What it means for you:</b> ${esc(c.gift)} ${esc(c.care)}</p><p class="ask">${esc(c.ask)}</p><p class="quiet">Try this: ${esc(c.option)}</p></section>`; }).join('');
   }
   function glowResult() {
     const it = gstate().items.find(x => x.id === gd.id) || {};
     screen.innerHTML = `
-      <button class="back" data-glow="home">‹ Glow Portrait</button>
-      <div><p class="label">${esc(it.date || '')} · ${esc(it.phase || '')}</p><h1>Your glow</h1></div>
-      <figure class="film ${gd.fresh && !calm() ? 'develop' : ''}"><img src="${gd.url}" alt="Glow portrait in ${gd.picks.map(c => gcol(c).name).join(', ')}" width="1080" height="1350"></figure>
-      ${readingHtml(gd.picks)}
+      <button class="back" data-glow="home">‹ Aura Flow</button>
+      <div><p class="label">${esc(it.date || '')} · ${esc(it.phase || '')}</p><h1>Your aura</h1></div>
+      <figure class="film ${gd.fresh && !calm() ? 'develop' : ''}"><img src="${gd.url}" alt="Aura portrait in ${gd.picks.map(c => gcol(c).name).join(', ')}" width="1080" height="1350"></figure>
+      ${readingHtml(gd.picks, it.phase)}
       <section class="card"><label>One line to remember this by<input id="gnote" maxlength="60" value="${esc(it.note || '')}" placeholder="Quiet morning, big ideas."></label>
         <button class="primary" data-glow="savenote">Add to the portrait</button></section>
       <div class="row gacts"><button class="ghost" data-glow-share="${gd.id}">Share</button><button class="ghost" data-glow="start" ${glowLeft() ? '' : 'disabled'}>Make another</button></div>
@@ -810,15 +818,15 @@
     gd.fresh = false;
   }
   function glowGuide() {
-    openSheet(`<h2>Color guide</h2><p class="quiet">Nine colors, each a lens for reflection. Pick the ones that match how today feels.</p>
-      ${GW.colors.map(c => `<div class="gguide" style="--c:${c.hex}"><i></i><div><h3>${esc(c.name)} <span class="quiet">${esc(c.word)}</span></h3><p>${esc(c.meaning)}</p><p class="ask">${esc(c.ask)}</p></div></div>`).join('')}
+    openSheet(`<h2>Aura color guide</h2><p class="quiet">The nine aura colors in Aura Flow and what each one means.</p>
+      ${GW.colors.map(c => `<div class="gguide" style="--c:${c.hex}"><i></i><div><h3>${esc(c.name)} <span class="quiet">${esc(c.word)}</span></h3><p>${esc(c.aura)}</p><p class="quiet">Gift: ${esc(c.gift)}</p></div></div>`).join('')}
       <p class="note">${esc(GW.honest)}</p>`);
   }
   async function glowOpen(id) {
     const it = gstate().items.find(x => x.id === id); if (!it) return;
     const b = await Store.getImg(id), url = b ? URL.createObjectURL(b) : '';
-    openSheet(`<p class="label">${esc(it.date)} · ${esc(it.phase)}</p>${url ? `<img class="share-prev" src="${url}" alt="Glow portrait">` : '<p class="quiet">The image for this portrait is not on this phone.</p>'}
-      ${it.note ? `<p class="big">“${esc(it.note)}”</p>` : ''}${readingHtml(it.colors)}
+    openSheet(`<p class="label">${esc(it.date)} · ${esc(it.phase)}</p>${url ? `<img class="share-prev" src="${url}" alt="Aura portrait">` : '<p class="quiet">The image for this portrait is not on this phone.</p>'}
+      ${it.note ? `<p class="big">“${esc(it.note)}”</p>` : ''}${readingHtml(it.colors, it.phase)}
       <div class="row gacts"><button class="ghost" data-glow-share="${id}">Share</button><button class="ghost" data-glow-del="${id}" style="color:var(--terra)">Delete</button></div>`);
   }
   async function shareBlob(blob, name, alt) {
@@ -1293,7 +1301,7 @@
     if (t.dataset.gslot) { gd.picks[Number(t.dataset.gslot)] = t.dataset.gc; const y = screen.scrollTop; render(); screen.scrollTop = y; return; }
     if (t.dataset.gframe) { const fr = GW.frames.find(x => x.id === t.dataset.gframe); if (fr.flow && !paid()) { go('plans'); return; } gd.frame = fr.id; const y = screen.scrollTop; render(); screen.scrollTop = y; return; }
     if (t.dataset.glowOpen) { glowOpen(t.dataset.glowOpen); return; }
-    if (t.dataset.glowShare) { const b = t.dataset.glowShare === gd?.id && gd.blob ? gd.blob : await Store.getImg(t.dataset.glowShare); if (b) shareBlob(b, `nadi-vida-glow-${t.dataset.glowShare}.jpg`, 'Glow portrait'); return; }
+    if (t.dataset.glowShare) { const b = t.dataset.glowShare === gd?.id && gd.blob ? gd.blob : await Store.getImg(t.dataset.glowShare); if (b) shareBlob(b, `nadi-vida-aura-${t.dataset.glowShare}.jpg`, 'Aura portrait'); return; }
     if (t.dataset.glowDel) { const st = gstate(); st.items = st.items.filter(x => x.id !== t.dataset.glowDel); await Store.delImg(t.dataset.glowDel); persist(); sheet.close(); toast('Portrait deleted'); render(); return; }
     if (t.dataset.filter) { pantryFilter = t.dataset.filter; render(); return; }
     if (t.dataset.go) { if (sheet.open) sheet.close(); go(t.dataset.go); }
