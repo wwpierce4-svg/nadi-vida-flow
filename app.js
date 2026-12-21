@@ -10,6 +10,7 @@
   let S = null, tab = 'today', flash = '', reveal = null, grewToday = false;
   const paid = () => S.plan !== 'seed';
   const circle = () => S.plan === 'circle';
+  const RECIPES = !C.flags || C.flags.recipes !== false;
   const PLAN_NAME = { seed: 'Seed', flow: 'Flow', circle: 'Circle' };
   const persist = () => Store.save(S);
   const todayIso = () => Cy.today();
@@ -169,6 +170,7 @@
   const isSaved = k => sv().items.some(x => x.k === k);
   function itemOf(k) {
     const [type, id] = k.split(':');
+    if (type === 'r' && !RECIPES) return null;
     if (type === 'r') { const r = C.recipes.find(x => x.id === id) || C.lockedRecipes.find(x => x.id === id); return r && { type, r, title: r.name, sub: `${r.phase} · about ${r.cal} cal`, phase: r.phase }; }
     if (type === 'c') { const c = C.deck.find(x => x.id === id); return c && { type, title: c.text, sub: c.kind, label: 'Rhythm Card · ' + c.kind }; }
     if (type === 's') { const l = (S.scores && S.scores.last[id]) || null; return l && { type, title: `${fmt(l.score)} points`, sub: l.label, label: l.label, score: l.score }; }
@@ -203,8 +205,8 @@
     return it.type === 'r' ? `<i style="background:color-mix(in srgb,${PHASE_COLOR[it.phase]} 14%,#FFFCF7)"><img src="art/recipes/${it.r.id}.webp" alt=""></i>` : `<i class="tx ${it.type}"><span>${esc(it.title.slice(0, 48))}</span></i>`;
   }
   function collectionsHtml() {
-    const S2 = sv(), used = S2.cols.filter(c => S2.items.some(x => x.col === c));
-    if (!S2.items.length) return `<section class="card"><h2>Your collections</h2><p class="quiet">Tap the save mark on a recipe, a Rhythm Card or a fact to keep it here. Make your own collections, like "Luteal comfort" or "Try next week".</p></section>`;
+    const S2 = { ...sv(), items: sv().items.filter(x => itemOf(x.k)) }, used = S2.cols.filter(c => S2.items.some(x => x.col === c));
+    if (!S2.items.length) return `<section class="card"><h2>Your collections</h2><p class="quiet">Tap the save mark on ${RECIPES ? 'a recipe, ' : ''}a Rhythm Card or a fact to keep it here. Make your own collections, like "Luteal comfort" or "Try next week".</p></section>`;
     return `<section class="card"><div class="row"><h2>Your collections</h2><span class="quiet">${S2.items.length} saved</span></div>
       <div class="boards" data-snap>${used.map(c => { const its = S2.items.filter(x => x.col === c); return `<button class="board-tile" data-col="${esc(c)}"><span class="mosaic">${[0, 1, 2].map(i => its[i] ? thumb(its[i].k) : '<i></i>').join('')}</span><b>${esc(c)}</b><span class="quiet">${its.length} ${its.length === 1 ? 'item' : 'items'}</span></button>`; }).join('')}</div>${used.length > 2 ? `<div class="snapdots" aria-hidden="true">${used.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`;
   }
@@ -342,10 +344,10 @@
           <div class="face front">
             <div class="row" style="justify-content:flex-start"><span class="pill lens" style="background:${lens.color}">${esc(prompt.lens)}</span><span class="quiet">Today's lens</span><button class="why" data-turn aria-expanded="false">Why this lens</button></div>
             <h2>${esc(prompt.title)}</h2><p>${esc(prompt.body)}</p>
-            <button class="recipe inline" data-recipe="${recipe.id}">
+            ${RECIPES ? `<button class="recipe inline" data-recipe="${recipe.id}">
               ${dish(recipe, 60)}
               <span><h3>${esc(recipe.name)}</h3><span class="quiet">${esc(recipe.phase)} · about ${recipe.cal} cal · ${recipe.mins} min</span></span>
-            </button>
+            </button>` : ''}
           </div>
           <div class="face back" aria-hidden="true">
             <p class="label">The ${esc(prompt.lens)} lens</p>
@@ -1147,7 +1149,7 @@
       <button class="back" data-go="settings">‹ You</button>
       <h1>Go deeper into your pattern</h1>
       <div class="toggle" role="group" aria-label="Billing"><button data-bill="year" aria-pressed="${y}">Yearly</button><button data-bill="month" aria-pressed="${!y}">Monthly</button></div>
-      ${C.tiers.map(t => `<section class="card tier ${t.main ? 'main' : ''}"><div class="row"><h2>${esc(t.name)}</h2><span style="font-family:Montserrat,sans-serif">${esc(y ? t.year : t.month)}</span></div><p>${esc(t.desc)}</p>${S.plan === t.id || (t.id === 'seed' && S.plan === 'seed') ? '<p class="label">Your plan</p>' : ''}</section>`).join('')}
+      ${C.tiers.map(t => `<section class="card tier ${t.main ? 'main' : ''}"><div class="row"><h2>${esc(t.name)}</h2><span style="font-family:Montserrat,sans-serif">${esc(y ? t.year : t.month)}</span></div><p>${esc(RECIPES && t.descRecipes ? t.descRecipes : t.desc)}</p>${S.plan === t.id || (t.id === 'seed' && S.plan === 'seed') ? '<p class="label">Your plan</p>' : ''}</section>`).join('')}
       <section class="card"><h2>Founding member</h2><p>Flow at $39 a year, locked in for as long as you stay. Limited to the first 300 people from the Nadi Vida email list.</p></section>
       <div class="sticky-cta"><button class="accent" data-join>Join the founding list</button></div>
       <p class="label" style="text-align:center">7-day free trial when payments open. A reminder 2 days before any charge. Cancel in two taps.</p>
@@ -1179,7 +1181,7 @@
     });
   }
 
-  const BUILD = '2026-12-20';
+  const BUILD = '2026-12-21';
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function installHint() {
     if (standalone()) return '';
@@ -1243,6 +1245,7 @@
   const SCREENS = { today, play, together, map, pantry, plans, settings };
   function render() {
     if (!S.profile) return onboarding();
+    if (tab === 'pantry' && !RECIPES) tab = 'today';
     tabs.hidden = false;
     const navTab = tab === 'plans' ? 'settings' : tab;
     tabs.querySelectorAll('button').forEach(b => b.dataset.tab === navTab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -1314,7 +1317,7 @@
     if (t.dataset.glowDel) { const st = gstate(); st.items = st.items.filter(x => x.id !== t.dataset.glowDel); await Store.delImg(t.dataset.glowDel); persist(); sheet.close(); toast('Portrait deleted'); render(); return; }
     if (t.dataset.filter) { pantryFilter = t.dataset.filter; render(); return; }
     if (t.dataset.go) { if (sheet.open) sheet.close(); go(t.dataset.go); }
-    else if (t.dataset.recipe) recipeSheet(t.dataset.recipe);
+    else if (t.dataset.recipe) { if (RECIPES) recipeSheet(t.dataset.recipe); }
     else if (t.dataset.made) {
       const id = t.dataset.made;
       if (!S.made.includes(id)) burst(t, PHASE_COLOR[(C.recipes.find(r => r.id === id) || C.lockedRecipes.find(r => r.id === id) || {}).phase] || '#A94C47');
@@ -1367,6 +1370,7 @@
     e.preventDefault(); const name = f.querySelector('input').value; if (name.trim()) doSave(f.dataset.k, name, f.querySelector('button'));
   });
 
+  if (!RECIPES) { const pb = tabs.querySelector('[data-tab=pantry]'); if (pb) pb.remove(); tabs.style.gridTemplateColumns = 'repeat(5,minmax(0,1fr))'; }
   Store.load().then(s => { S = s; render(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

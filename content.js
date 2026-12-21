@@ -13,7 +13,7 @@ window.NV_CONTENT = {
     { lens: 'Align', title: 'What did your body tell you today?', body: 'One sentence is enough. Patterns show up in small notes over time.' },
     { lens: 'Design', title: 'Pick the one task that matters most', body: 'Plan around the energy you have today, not the energy you wish you had.' },
     { lens: 'Inspire', title: 'Finish something small', body: 'Send the email, post the draft, close the tab. Done counts.' },
-    { lens: 'Nurture', title: 'Plan one easy meal', body: 'Choose something from your pantry that takes 20 minutes or less.' },
+    { lens: 'Nurture', title: 'Plan one easy meal', body: 'Choose something already in your kitchen that takes 20 minutes or less.' },
     { lens: 'Align', title: 'Who do you want to be around this week?', body: 'Notice which people leave you with more energy, and which leave you with less.' },
     { lens: 'Design', title: 'Look one week ahead', body: 'Where in your rhythm will next week fall? Put the big things where you usually have room.' },
     { lens: 'Inspire', title: 'Share one thing you made', body: 'A photo of dinner, a sketch, an idea. Your rhythm includes output too.' },
@@ -115,9 +115,12 @@ window.NV_CONTENT = {
       { name: 'Moon Journal', note: 'Planned' }
     ]
   },
+  // Feature switches. Recipes are hidden until the dietitian review is done (Will, 2026-12-21).
+  // Set recipes: true to bring back the Pantry tab, the daily recipe and recipe saves.
+  flags: { recipes: false },
   tiers: [
-    { id: 'seed', name: 'Seed', month: 'Free', year: 'Free', desc: 'Daily card and check-in, Garden Match levels 1 to 15, the daily Flow Puzzle plus 3 practice puzzles, 10 recipes, first Cycle Map layer.' },
-    { id: 'flow', name: 'Flow', month: '$6.99/mo', year: '$49.99/yr', desc: 'Every Cycle Map layer, every Garden Match level, unlimited Flow Puzzles and the Deep size, the full recipe library with add-ins, the Sunday Pattern Letter and printable pages.', main: true },
+    { id: 'seed', name: 'Seed', month: 'Free', year: 'Free', desc: 'Daily card and check-in, Garden Match levels 1 to 15, the daily Flow Puzzle plus 3 practice puzzles, Harvest Stack, 3 Aura Flow portraits a week, first Cycle Map layer.', descRecipes: 'Daily card and check-in, Garden Match levels 1 to 15, the daily Flow Puzzle plus 3 practice puzzles, 10 recipes, first Cycle Map layer.' },
+    { id: 'flow', name: 'Flow', month: '$6.99/mo', year: '$49.99/yr', desc: 'Every Cycle Map layer, every Garden Match level, unlimited Flow Puzzles and the Deep size, unlimited Aura Flow portraits and frames, the Sunday Pattern Letter and printable pages.', descRecipes: 'Every Cycle Map layer, every Garden Match level, unlimited Flow Puzzles and the Deep size, the full recipe library with add-ins, the Sunday Pattern Letter and printable pages.', main: true },
     { id: 'circle', name: 'Circle', month: '$12.99/mo', year: '$99.99/yr', desc: 'Everything in Flow, plus a monthly live workshop, new collections included and 15% off printed journals.' }
   ],
   // Rhythm Cards: one is revealed with each day's first check-in. Collected
